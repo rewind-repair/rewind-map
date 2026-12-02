@@ -218,7 +218,7 @@
 const API = 'https://script.google.com/macros/s/AKfycbwBvMfaJCj-UDoE-Oa9jEcIYxy4XIT2v9hFHJ-kqkEHOs8afDBxL9KZiufacb1gVsATlQ/exec';
 const MAPS_KEY = 'AIzaSyBvtDmQkxaYjYffIyJYYH7I0waSvuKF3Eg';
 const AUTO_REFRESH_MIN = 5;
-const APP_VERSION = '3.62';
+const APP_VERSION = '3.63';
 const VAPID_PUBLIC = 'BP2C2HFEMyUFpKCzr7F5zXXF8RI12OnaS-eZohOoQmsoIXI3K9mclMpeti1Ey6-SpcI04Lp-SSR6rOHt0be9Q3E';   // phone notifications (the private half lives in the rewind-push worker)
 
 // ── Small helpers ─────────────────────────────────────────────────────────
@@ -1774,14 +1774,50 @@ async function openRoute() {
 // ── Pay this period (tech) ────────────────────────────────────────────────
 let payOffset = 0;
 let meTab = store.get('rw_me_tab', 'pay');
+// ── Closed: the tech's own closure log ──
+let closedDays = 60, closedQ = '';
+async function renderClosed(el) {
+  if (session.user.admin && techFilter === 'ALL' && !closedQ) {
+    el.innerHTML = '<div class="empty">Pick a tech at the top, or search all techs below</div>';
+  } else el.innerHTML = '<div class="empty"><span class="spin"></span> Loading your closures…</div>';
+  const top = '<div class="row" style="gap:6px;margin:8px 4px"><input id="cl-q" placeholder="Search CNI, WO, company, part…" value="' + esc(closedQ) + '" style="flex:1">' +
+    '<select id="cl-d">' + [30, 60, 90, 180].map(d => '<option value="' + d + '"' + (d === closedDays ? ' selected' : '') + '>' + d + ' days</option>').join('') + '</select></div>';
+  const wire = () => {
+    const i = $('#cl-q'), d = $('#cl-d');
+    if (i) i.onchange = () => { closedQ = i.value.trim(); renderClosed(el); };
+    if (d) d.onchange = () => { closedDays = +d.value; renderClosed(el); };
+  };
+  if (session.user.admin && techFilter === 'ALL' && !closedQ) { el.insertAdjacentHTML('afterbegin', top); wire(); return; }
+  try {
+    const r = await api('closed', { tech: techFilter, days: closedDays, q: closedQ });
+    let last = '';
+    el.innerHTML = top + '<div class="card"><div class="row between"><span class="co">' + r.counts.total + ' closure' + (r.counts.total === 1 ? '' : 's') +
+        ' · last ' + r.days + ' days' + (session.user.admin ? ' · ' + esc(r.tech) : '') + '</span><b>' + r.counts.fixed + ' fixed</b></div></div>' +
+      (r.items.length ? r.items.map((i, n) => {
+        const head = i.day !== last ? '<div class="small" style="margin:12px 6px 4px;font-weight:600">' + esc(nice(i.day)) + '</div>' : '';
+        last = i.day;
+        return head + '<div class="card job" onclick="this.querySelector(\'.cl-more\').classList.toggle(\'hidden\')">' +
+          '<div class="row between"><span class="co">' + esc(i.company || 'CNI ' + i.cni) + '</span>' +
+          (i.ok ? '<span class="chip green">✓ fixed</span>' : '<span class="chip red">✗ not fixed</span>') + '</div>' +
+          '<div class="small">CNI ' + esc(i.cni) + (i.where ? ' · ' + esc(i.where) : '') + (i.checkIn ? ' · ' + esc(i.checkIn) + (i.checkOut ? '–' + esc(i.checkOut) : '') : '') +
+            (session.user.admin && r.tech === 'ALL' ? ' · ' + esc(i.tech) : '') + (i.visits > 1 ? ' · ' + i.visits + ' visits' : '') + '</div>' +
+          '<div class="cl-more hidden small" style="margin-top:6px;white-space:pre-wrap">' +
+            [i.ref && i.ref !== i.cni ? 'Ref: ' + i.ref : '', !i.ok && i.failReason ? 'Why not: ' + i.failReason : '', i.resolution ? 'Resolution: ' + i.resolution : '',
+             i.workDone ? 'Work done: ' + i.workDone : '', i.parts ? 'Parts: ' + i.parts : '', i.returnTracking ? 'Return tracking: ' + i.returnTracking : '']
+              .filter(Boolean).map(esc).join('\n') + '</div></div>';
+      }).join('') : '<div class="empty">No closures found</div>');
+    wire();
+  } catch (e) { el.innerHTML = top + '<div class="empty">' + esc(e.message) + '</div>'; wire(); }
+}
 async function renderPay() {
   if (view === 'pay') {
     const v = $('#view-pay');
-    v.innerHTML = '<div class="seg" style="margin:8px 4px 6px">' + [['pay', '$ Pay'], ['miles', '🚗 Miles'], ['receipts', '🧾 Receipts']].filter(([k]) => !(session.user.trainee && k === 'miles')).map(([k, l]) =>
+    v.innerHTML = '<div class="seg" style="margin:8px 4px 6px">' + [['pay', '$ Pay'], ['closed', '✅ Closed'], ['miles', '🚗 Miles'], ['receipts', '🧾 Receipts']].filter(([k]) => !(session.user.trainee && k === 'miles')).map(([k, l]) =>
       '<button class="' + (meTab === k ? 'on' : '') + '" onclick="meTab=\'' + k + '\';store.set(\'rw_me_tab\',meTab);renderPay()">' + l + '</button>').join('') + '</div><div id="me-body"></div>';
     if (session.user.trainee && meTab === 'miles') { meTab = 'pay'; return renderPay(); }
     if (meTab === 'miles') return renderMiles($('#me-body'));
     if (meTab === 'receipts') return renderReceipts($('#me-body'));
+    if (meTab === 'closed') return renderClosed($('#me-body'));
   }
   const el = view === 'admin' ? $('#admin-body') : $('#me-body');
   if (!el || (view !== 'pay' && !(view === 'admin' && adminTab === 'pay'))) return;
