@@ -218,7 +218,7 @@
 const API = 'https://script.google.com/macros/s/AKfycbwBvMfaJCj-UDoE-Oa9jEcIYxy4XIT2v9hFHJ-kqkEHOs8afDBxL9KZiufacb1gVsATlQ/exec';
 const MAPS_KEY = 'AIzaSyBvtDmQkxaYjYffIyJYYH7I0waSvuKF3Eg';
 const AUTO_REFRESH_MIN = 5;
-const APP_VERSION = '3.61';
+const APP_VERSION = '3.62';
 const VAPID_PUBLIC = 'BP2C2HFEMyUFpKCzr7F5zXXF8RI12OnaS-eZohOoQmsoIXI3K9mclMpeti1Ey6-SpcI04Lp-SSR6rOHt0be9Q3E';   // phone notifications (the private half lives in the rewind-push worker)
 
 // ── Small helpers ─────────────────────────────────────────────────────────
@@ -1244,7 +1244,7 @@ async function submitClosure(cni) {
     if (files.length) b.innerHTML = '<span class="spin"></span> Uploading ' + files.length + ' photo' + (files.length === 1 ? '' : 's') + '…';
     const r = await send('close', { cni, values: v, files }, 'closure ' + cni);
     store.del('rw_close_' + cni);
-    if (!r.queued) toast('Closure submitted ✓', 3500);
+    if (!r.queued) toast(r.warning ? '⚠ ' + r.warning : 'Closure submitted ✓', r.warning ? 8000 : 3500);
     closeSheet(); history.back();
     jobs = jobs.filter(x => x.cni !== cni); render();
   } catch (e) { toast(e.message, 5000); b.disabled = false; b.textContent = 'Submit closure'; }
