@@ -239,7 +239,7 @@
 const API = 'https://script.google.com/macros/s/AKfycbwBvMfaJCj-UDoE-Oa9jEcIYxy4XIT2v9hFHJ-kqkEHOs8afDBxL9KZiufacb1gVsATlQ/exec';
 const MAPS_KEY = 'AIzaSyBvtDmQkxaYjYffIyJYYH7I0waSvuKF3Eg';
 const AUTO_REFRESH_MIN = 5;
-const APP_VERSION = '3.67';
+const APP_VERSION = '3.68';
 const VAPID_PUBLIC = 'BP2C2HFEMyUFpKCzr7F5zXXF8RI12OnaS-eZohOoQmsoIXI3K9mclMpeti1Ey6-SpcI04Lp-SSR6rOHt0be9Q3E';   // phone notifications (the private half lives in the rewind-push worker)
 
 // ── Small helpers ─────────────────────────────────────────────────────────
@@ -427,7 +427,7 @@ function jobCard(j) {
     (j.sched && j.sched[0] ? '<div class="small" style="margin-top:4px">✉ ' + esc(j.sched[0]) + '</div>' : '') +
   '</div>';
 }
-// Time with Nordkapp: since the ticket was assigned to us
+// Time with Rewind: since Fieldcode assigned the ticket to us
 function sinceAssigned(j) {
   const t = Date.parse(j.assigned || ''); if (isNaN(t)) return '';
   const h = Math.max(0, (Date.now() - t) / 36e5);
@@ -437,7 +437,7 @@ function assignedChip(j) {
   const s = sinceAssigned(j); if (!s) return '';
   const h = (Date.now() - Date.parse(j.assigned)) / 36e5;
   const cls = j.appt ? '' : h >= 48 ? ' red' : h >= 24 ? ' amber' : ' green';
-  return '<span class="chip' + cls + '">With Nordkapp ' + s + '</span>';
+  return '<span class="chip' + cls + '">With Rewind ' + s + '</span>';
 }
 const contactedToday = j => !!(j.lastAttempt && new Date(j.lastAttempt.time).toDateString() === new Date().toDateString());
 const jobSub = j => [j.device, (j.parts || []).length ? '📦 …' + j.parts[0].tracking.slice(-4) + (j.parts[0].part ? ' ' + j.parts[0].part : '') : ''].filter(Boolean).join(' · ') || j.address || j.city || '';
