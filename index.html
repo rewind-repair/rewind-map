@@ -218,7 +218,7 @@
 const API = 'https://script.google.com/macros/s/AKfycbwBvMfaJCj-UDoE-Oa9jEcIYxy4XIT2v9hFHJ-kqkEHOs8afDBxL9KZiufacb1gVsATlQ/exec';
 const MAPS_KEY = 'AIzaSyBvtDmQkxaYjYffIyJYYH7I0waSvuKF3Eg';
 const AUTO_REFRESH_MIN = 5;
-const APP_VERSION = '3.63';
+const APP_VERSION = '3.64';
 const VAPID_PUBLIC = 'BP2C2HFEMyUFpKCzr7F5zXXF8RI12OnaS-eZohOoQmsoIXI3K9mclMpeti1Ey6-SpcI04Lp-SSR6rOHt0be9Q3E';   // phone notifications (the private half lives in the rewind-push worker)
 
 // ── Small helpers ─────────────────────────────────────────────────────────
@@ -492,7 +492,7 @@ function statusKey(j) {
 // Teardrop pin as an SVG image: status / tech colour fills the body, white outline so it stands out on
 // the dark map, device icon in a small white disc, tag (brand or tech) on a brand-coloured label
 const BRAND_TAG = { HP: '#0a5bd6', Lenovo: '#d61f1f', other: '#222' };
-function pinIcon(fill, brand, glyph, tag, big) {
+function pinIcon(fill, brand, glyph, tag, big, count) {
   const w = big ? 46 : 40, h = Math.round(w * 1.35);
   const tw = tag ? tag.length * 6.2 + 8 : 0;
   const svg = '<svg xmlns="http://www.w3.org/2000/svg" width="' + w + '" height="' + h + '" viewBox="0 0 40 54">' +
@@ -500,11 +500,20 @@ function pinIcon(fill, brand, glyph, tag, big) {
     '<circle cx="20" cy="15.5" r="10" fill="#fff"/>' +
     '<text x="20" y="20.5" font-size="13" text-anchor="middle">' + glyph + '</text>' +
     (tag ? '<rect x="' + (20 - tw / 2) + '" y="28" width="' + tw + '" height="11" rx="3" fill="' + (BRAND_TAG[brand] || '#222') + '" stroke="#fff" stroke-width="1"/>' +
-      '<text x="20" y="36.5" font-size="8.5" font-weight="700" font-family="Arial,sans-serif" fill="#fff" text-anchor="middle">' + esc(tag) + '</text>' : '') + '</svg>';
+      '<text x="20" y="36.5" font-size="8.5" font-weight="700" font-family="Arial,sans-serif" fill="#fff" text-anchor="middle">' + esc(tag) + '</text>' : '') +
+    (count > 1 ? '<circle cx="32" cy="8" r="7.5" fill="#111" stroke="#fff" stroke-width="1.5"/>' +
+      '<text x="32" y="11.3" font-size="' + (count > 9 ? 8 : 9.5) + '" font-weight="700" font-family="Arial,sans-serif" fill="#fff" text-anchor="middle">' + count + '</text>' : '') + '</svg>';
   return { url: 'data:image/svg+xml;charset=UTF-8,' + encodeURIComponent(svg), scaledSize: new google.maps.Size(w, h), anchor: new google.maps.Point(w / 2, h - 1) };
 }
-function jobPin(j, fill, tag) {
-  return pinIcon(j.rpos ? '#ff2d55' : fill, deviceBrand(j), KIND[deviceKind(j)], j.rpos ? 'RPOS' : tag, !!j.rpos);
+function jobPin(j, fill, tag, count) {
+  return pinIcon(j.rpos ? '#ff2d55' : fill, deviceBrand(j), KIND[deviceKind(j)], j.rpos ? 'RPOS' : tag, !!j.rpos, count);
+}
+// Several jobs at one site: one pin with a count, tapping it lists them all
+let siteGroups = {};
+function openSite(key) {
+  const list = siteGroups[key] || [];
+  if (list.length === 1) return openJob(list[0].cni);
+  sheet(esc(list[0].company || 'Site') + ' · ' + list.length + ' jobs', list.map(jobCard).join(''));
 }
 // Legend in the corner of a map
 function mapLegend(m, byTech) {
@@ -530,13 +539,20 @@ function renderMap() {
   const bounds = new google.maps.LatLngBounds();
   const byTech = session.user.admin && techFilter === 'ALL';
   mapLegend(map, byTech);
-  jobs.filter(j => j.lat).forEach(j => {
+  // Jobs within ~10 m of each other share a pin; the most urgent one sets its look
+  const rank = j => j.rpos ? 0 : ({ today: 1, over: 2, soon: 3, none: 4 }[statusKey(j)] || 5);
+  siteGroups = {};
+  jobs.filter(j => j.lat).forEach(j => { const k = (+j.lat).toFixed(4) + ',' + (+j.lng).toFixed(4); (siteGroups[k] = siteGroups[k] || []).push(j); });
+  Object.entries(siteGroups).forEach(([k, list]) => {
+    list.sort((a, b) => rank(a) - rank(b));
+    const j = list[0];
     const color = byTech ? TECH_HUES[techs.indexOf(j.tech) % TECH_HUES.length] : STATUS_FILL[statusKey(j)];
     const brand = deviceBrand(j);
-    const m = new google.maps.Marker({ position: { lat: j.lat, lng: j.lng }, map, zIndex: j.rpos ? 500 : statusKey(j) === 'today' ? 300 : 100,
-      title: (j.company || j.cni) + ' · ' + j.cni + (j.device ? ' · ' + j.device : ''),
-      icon: jobPin(j, color, byTech ? j.tech : brand === 'other' ? '' : brand === 'Lenovo' ? 'LNV' : 'HP') });
-    m.addListener('click', () => openJob(j.cni));
+    const m = new google.maps.Marker({ position: { lat: j.lat, lng: j.lng }, map, zIndex: (j.rpos ? 500 : statusKey(j) === 'today' ? 300 : 100) + list.length,
+      title: list.length > 1 ? (j.company || 'Site') + ' · ' + list.length + ' jobs: ' + list.map(x => x.cni).join(', ')
+                             : (j.company || j.cni) + ' · ' + j.cni + (j.device ? ' · ' + j.device : ''),
+      icon: jobPin(j, color, byTech ? [...new Set(list.map(x => x.tech))].join('/') : brand === 'other' ? '' : brand === 'Lenovo' ? 'LNV' : 'HP', list.length) });
+    m.addListener('click', () => openSite(k));
     markers.push(m); bounds.extend(m.getPosition());
   });
   if (markers.length) { map.fitBounds(bounds, 40); if (markers.length === 1) map.setZoom(13); }
