@@ -125,6 +125,27 @@
   .last4 { font-family: ui-monospace, Menlo, Consolas, monospace; font-weight: 800; color: var(--accent); }
   .act:disabled { opacity: .45; }
   .act.wide { grid-column: span 3; padding: 13px; font-size: 15px; }
+  /* 3.67 redesign: Today hero + compact rows, job progress, after-call sheet */
+  .today-head { padding: 4px 4px 10px; } .today-head h2 { margin: 0; font-size: 26px; letter-spacing: -.3px; } .today-head .meta { margin-top: 2px; }
+  .hero { background: var(--panel); border: 1px solid var(--line); border-radius: 18px; padding: 16px; display: flex; flex-direction: column; gap: 10px; margin-bottom: 6px; cursor: pointer; }
+  .hero .kicker { font-size: 11px; font-weight: 800; letter-spacing: .08em; color: var(--accent); }
+  .hero .when { font-size: 30px; font-weight: 800; letter-spacing: -.5px; line-height: 1.1; }
+  .hero .co { font-size: 17px; }
+  .hero .two { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; } .hero .two .act { padding: 14px 6px; font-size: 15px; }
+  .jrow { display: flex; align-items: center; gap: 12px; background: var(--panel); border: 1px solid var(--line); border-radius: 14px; padding: 12px 14px; margin-bottom: 8px; cursor: pointer; }
+  .jrow .tm { width: 58px; flex-shrink: 0; font-weight: 800; font-size: 14px; line-height: 1.15; } .jrow .tm small { display: block; font-weight: 500; font-size: 11px; color: var(--sub); }
+  .jrow .bd { flex: 1; min-width: 0; } .jrow .bd .co { font-size: 15px; } .jrow .bd .meta { white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+  .jrow .chev { color: var(--dim); font-size: 18px; } .jrow.urgent { border-color: var(--red); }
+  .fold { display: flex; justify-content: space-between; align-items: center; width: 100%; text-align: left; background: var(--panel); border: 1px solid var(--line); border-radius: 14px; padding: 13px 14px; margin: 14px 0 8px; color: var(--text); font: inherit; }
+  .fold b { font-size: 15px; } .fold .meta { margin-top: 2px; }
+  .prog { display: grid; grid-template-columns: repeat(5, minmax(0, 1fr)); text-align: center; font-size: 10px; color: var(--sub); position: relative; margin: 2px 0 4px; }
+  .prog:before { content: ''; position: absolute; left: 10%; right: 10%; top: 9px; height: 2px; background: var(--line); }
+  .prog .st { position: relative; display: flex; flex-direction: column; align-items: center; gap: 4px; }
+  .prog .dot { width: 20px; height: 20px; border-radius: 10px; background: var(--panel2); border: 2px solid var(--line); box-sizing: border-box; display: flex; align-items: center; justify-content: center; font-size: 11px; color: var(--bg); font-weight: 900; }
+  .prog .done .dot { background: var(--green); border-color: var(--green); } .prog .now { color: var(--text); font-weight: 700; } .prog .now .dot { border-color: var(--accent); background: var(--bg); }
+  .prog .when { color: var(--dim); font-size: 10px; }
+  .callopt { display: flex; align-items: center; gap: 12px; width: 100%; text-align: left; background: var(--panel); border: 1px solid var(--line); border-radius: 14px; padding: 14px; margin-bottom: 8px; color: var(--text); font: inherit; font-size: 16px; font-weight: 600; }
+  .callopt.on { border: 2px solid var(--accent); padding: 13px; } .callopt .sub { display: block; font-size: 12px; font-weight: 500; color: var(--sub); }
   .kv { display: grid; grid-template-columns: max-content 1fr; gap: 4px 12px; font-size: 13px; }
   .kv dt { color: var(--dim); } .kv dd { word-break: break-word; }
   .pre { white-space: pre-wrap; font-size: 13px; }
@@ -218,7 +239,7 @@
 const API = 'https://script.google.com/macros/s/AKfycbwBvMfaJCj-UDoE-Oa9jEcIYxy4XIT2v9hFHJ-kqkEHOs8afDBxL9KZiufacb1gVsATlQ/exec';
 const MAPS_KEY = 'AIzaSyBvtDmQkxaYjYffIyJYYH7I0waSvuKF3Eg';
 const AUTO_REFRESH_MIN = 5;
-const APP_VERSION = '3.64';
+const APP_VERSION = '3.67';
 const VAPID_PUBLIC = 'BP2C2HFEMyUFpKCzr7F5zXXF8RI12OnaS-eZohOoQmsoIXI3K9mclMpeti1Ey6-SpcI04Lp-SSR6rOHt0be9Q3E';   // phone notifications (the private half lives in the rewind-push worker)
 
 // ── Small helpers ─────────────────────────────────────────────────────────
@@ -406,6 +427,56 @@ function jobCard(j) {
     (j.sched && j.sched[0] ? '<div class="small" style="margin-top:4px">✉ ' + esc(j.sched[0]) + '</div>' : '') +
   '</div>';
 }
+// Time with Nordkapp: since the ticket was assigned to us
+function sinceAssigned(j) {
+  const t = Date.parse(j.assigned || ''); if (isNaN(t)) return '';
+  const h = Math.max(0, (Date.now() - t) / 36e5);
+  return h < 1 ? Math.max(1, Math.round(h * 60)) + ' min' : h < 24 ? Math.round(h) + ' h' : Math.floor(h / 24) + 'd ' + Math.round(h % 24) + 'h';
+}
+function assignedChip(j) {
+  const s = sinceAssigned(j); if (!s) return '';
+  const h = (Date.now() - Date.parse(j.assigned)) / 36e5;
+  const cls = j.appt ? '' : h >= 48 ? ' red' : h >= 24 ? ' amber' : ' green';
+  return '<span class="chip' + cls + '">With Nordkapp ' + s + '</span>';
+}
+const contactedToday = j => !!(j.lastAttempt && new Date(j.lastAttempt.time).toDateString() === new Date().toDateString());
+const jobSub = j => [j.device, (j.parts || []).length ? '📦 …' + j.parts[0].tracking.slice(-4) + (j.parts[0].part ? ' ' + j.parts[0].part : '') : ''].filter(Boolean).join(' · ') || j.address || j.city || '';
+function jobRowHtml(j) {
+  const admin = session.user.admin && techFilter === 'ALL', t = todayISO(), d = j.appt && j.appt.date;
+  const tm = !d ? '<span style="color:var(--dim)">—</span>' : d === t ? esc(j.appt.time || 'Today') : esc(nice(d).replace(/,.*/, '')) + (j.appt.time ? '<small>' + esc(j.appt.time) + '</small>' : '');
+  const flags = [
+    j.rpos ? '<span class="chip red">🚨 RPOS</span>' : '',
+    !j.appt ? assignedChip(j) : '',
+    !j.appt && !j.rpos && !contactedToday(j) ? '<span class="chip amber">not contacted today</span>' : '',
+    j.attempts >= 3 ? '<span class="chip red">📞 ' + j.attempts + '</span>' : '',
+    j.custWaiting ? '<span class="chip amber">✉ replied</span>' : '', j.hemAsk ? '<span class="chip amber">❓ HEM</span>' : '',
+  ].filter(Boolean).join(' ');
+  return '<div class="jrow' + (j.rpos ? ' urgent' : '') + '" onclick="openJob(\'' + j.cni + '\')"><div class="tm">' + tm + '</div><div class="bd">' +
+    '<div class="co">' + esc(j.company || j.customer || 'CNI ' + j.cni) + (admin ? ' <span class="chip">' + esc(j.tech) + '</span>' : '') + '</div>' +
+    '<div class="meta">' + esc(jobSub(j)) + '</div>' + (flags ? '<div style="margin-top:4px">' + flags + '</div>' : '') + '</div><span class="chev">›</span></div>';
+}
+function onMyWay(cni) { store.set('rw_onway_' + cni, todayISO()); sendUpdate(cni, 'onway'); const f = $('#job-foot'); const j = jobs.find(x => x.cni === cni); if (f && j) f.outerHTML = jobFoot(j); }
+function heroHtml(j) {
+  const part = (j.parts || [])[0];
+  return '<div class="hero" onclick="if(!event.target.closest(\'a,button\'))openJob(\'' + j.cni + '\')">' +
+    '<div class="row between"><span class="kicker">NEXT STOP</span><span class="small">' + idLabel(j) + '</span></div>' +
+    '<div><div class="when">' + esc(j.appt.time || 'Today') + '</div><div class="co">' + esc(j.company || j.customer || 'CNI ' + j.cni) + '</div>' +
+    '<div class="meta">' + esc(j.address || j.city || '') + '</div></div>' +
+    '<div>' + (part ? '<span class="chip amber">📦 Part …' + esc(part.tracking.slice(-4)) + (part.part ? ' · ' + esc(part.part.slice(0, 40)) : '') + '</span> ' : '') +
+      (j.device ? '<span class="chip">' + esc(j.device) + '</span>' : '') + '</div>' +
+    '<div class="two"><a class="act primary" href="' + navUrl(j) + '" target="_blank" rel="noopener">▶ Navigate</a>' +
+      (store.get('rw_onway_' + j.cni, '') === todayISO() ? '<button class="act" onclick="visit(\'' + j.cni + '\',\'in\')">📍 Arrived</button>'
+        : '<button class="act" onclick="onMyWay(\'' + j.cni + '\')">🚗 On my way</button>') + '</div></div>';
+}
+// Sort key "date + minutes": "9:30 AM", "1 PM", "13:00", "8-12" (window start), none = end of day
+function apptKey(j) {
+  if (!j.appt) return '9999';
+  const m = String(j.appt.time || '').match(/(\d{1,2})(?::(\d{2}))?\s*(am|pm)?/i);
+  let mins = 24 * 60;
+  if (m) { let h = +m[1]; const pm = /pm/i.test(m[3] || ''), am = /am/i.test(m[3] || ''); if (pm && h < 12) h += 12; if (am && h === 12) h = 0; if (!m[3] && h < 7) h += 12; mins = h * 60 + (+m[2] || 0); }
+  return j.appt.date + String(mins).padStart(4, '0');
+}
+let foldOpen = store.get('rw_fold', false);
 function renderToday() {
   const el = $('#view-today');
   if (!jobs.length) { el.innerHTML = '<div class="empty">No open jobs 🎉</div>'; return; }
@@ -420,12 +491,22 @@ function renderToday() {
     else if (d <= addDays(t, 7)) groups.week.push(j);
     else groups.later.push(j);
   });
-  const byDate = (a, b) => (a.appt ? a.appt.date + (a.appt.time || '') : '9') < (b.appt ? b.appt.date + (b.appt.time || '') : '9') ? -1 : 1;
-  const sec = (title, list) => list.length ? '<div class="group">' + title + ' · ' + list.length + '</div>' + list.sort(byDate).map(jobCard).join('') : '';
+  const byDate = (a, b) => apptKey(a) < apptKey(b) ? -1 : apptKey(a) > apptKey(b) ? 1 : 0;
+  const sec = (title, list) => list.length ? '<div class="group">' + title + ' · ' + list.length + '</div>' + list.sort(byDate).map(jobRowHtml).join('') : '';
+  const todays = groups.today.sort(byDate);
+  const next = todays.find(j => !(visitOf(j.cni) || {}).out);
+  const rest = todays.filter(j => j !== next);
   const rd = routeDay(), rn = rd ? jobs.filter(j => j.appt && j.appt.date === rd && j.lat).length : 0;
-  const routeBtn = rn ? '<button class="act" style="width:100%;margin:6px 0 2px" onclick="openRoute()">🧭 Route for ' + (rd === t ? 'today' : nice(rd)) + ' · ' + rn + ' stop' + (rn === 1 ? '' : 's') + '</button>' : '';
-  el.innerHTML = routeBtn + sec('🚨 Urgent — RPOS', groups.urgent) + sec('Today', groups.today) + sec('Past date — reschedule or close', groups.over) + sec('Tomorrow', groups.tomorrow) +
-                 sec('Next 7 days', groups.week) + sec('Later', groups.later) + sec('Not scheduled yet', groups.none);
+  const routeBtn = rn > 1 ? '<button class="act" style="width:100%;margin:2px 0 10px" onclick="openRoute()">🧭 Route for ' + (rd === t ? 'today' : nice(rd)) + ' · ' + rn + ' stops</button>' : '';
+  const notToday = groups.none.filter(j => !contactedToday(j)).length;
+  const fold = groups.none.length ? '<button class="fold" onclick="foldOpen=!foldOpen;store.set(\'rw_fold\',foldOpen);renderToday()"><span><b>Needs scheduling · ' + groups.none.length + '</b>' +
+      (notToday ? '<div class="meta" style="color:var(--amber)">' + notToday + ' not contacted today</div>' : '<div class="meta">all contacted today</div>') + '</span><span class="chev">' + (foldOpen ? '▾' : '▸') + '</span></button>' +
+      (foldOpen ? groups.none.sort((a, b) => (Date.parse(a.assigned) || 0) - (Date.parse(b.assigned) || 0)).map(jobRowHtml).join('') : '') : '';
+  el.innerHTML = '<div class="today-head"><h2>Today</h2><div class="meta">' + (todays.length ? todays.length + ' stop' + (todays.length === 1 ? '' : 's') : 'No stops scheduled today') +
+      (groups.none.length ? ' · ' + groups.none.length + ' to schedule' : '') + '</div></div>' +
+    sec('🚨 Urgent — RPOS', groups.urgent) + (next ? heroHtml(next) : '') + routeBtn +
+    (rest.length ? '<div class="group">Later today · ' + rest.length + '</div>' + rest.map(jobRowHtml).join('') : '') +
+    sec('Past date — reschedule or close', groups.over) + fold + sec('Tomorrow', groups.tomorrow) + sec('Next 7 days', groups.week) + sec('Later', groups.later);
 }
 function renderJobs() {
   const el = $('#view-jobs');
@@ -733,6 +814,7 @@ async function openJob(cni) {
     store.set('rw_det_' + cni, d);
     if ($('#det')) $('#det').innerHTML = detailsHtml(d);
     if ($('#pbox') && d.partInfo) $('#pbox').outerHTML = partsBox(j, d.partInfo);
+    if (!jobPhone(j)) { const ph = phonesIn([d.woNote && d.woNote.note, d.card && d.card.text].filter(Boolean).join('\n'))[0]; if (ph && jobs.includes(j)) { j.phone = ph; refreshFoot(cni); } }
   } catch (e) { if ($('#det') && !seen) $('#det').innerHTML = '<div class="empty">' + esc(e.message) + '</div>'; }
 }
 // Every job's details in one request after the list loads, so opening any ticket is instant
@@ -789,30 +871,101 @@ function jobTop(j) {
       '<div class="row between"><b>' + idLabel(j) + (j.wo ? ' · ' + esc(j.wo) : '') + (j.serial ? ' · S/N ' + esc(j.serial) : '') + '</b>' + (j.status ? '<span class="chip">' + esc(j.status) + '</span>' : '') + '</div>' +
       '<div class="meta" style="margin-top:4px">' + esc(j.address || j.loc || j.city || '') + '</div>' +
       (j.device ? '<div class="meta">' + esc(j.device) + '</div>' : '') +
-      '<div style="margin-top:6px">' + apptChip(j) + (j.lsdt ? ' <span class="chip amber">SLA ' + esc(j.lsdt) + '</span>' : '') + '</div>' +
+      '<div style="margin-top:6px">' + apptChip(j) + ' ' + assignedChip(j) + '</div>' +
+      '<div id="prog" style="margin-top:12px">' + progHtml(j) + '</div>' +
     '</div>' + waitingBox(j) + partsBox(j, (store.get('rw_det_' + j.cni, null) || {}).partInfo) + hpBoardBox(j) +
-    '<div class="actions">' +
-      '<a class="act" href="' + navUrl(j) + '" target="_blank" rel="noopener">▶ Navigate</a>' +
-      '<span id="dial-slot">' + dialBtn(phones[0]) + '</span>' +
-      '<button class="act" onclick="openSchedule(\'' + j.cni + '\')">📅 Schedule</button>' +
-    '</div>' +
-    '<div class="actions" style="margin-top:8px">' +
-      visitHtml(j.cni) +
-      '<button class="act" onclick="contactMenu(\'' + j.cni + '\')">📞 Contact<span class="sub" id="att-count">' + attemptsLabel(j.attempts || 0) + '</span></button>' +
-      '<button class="act" onclick="teamsMenu(\'' + j.cni + '\')">💬 Update<span class="sub">to Teams</span></button>' +
-    '</div>' +
-    '';
+    '<div class="sec"><h3>Full ticket</h3></div>';
 }
 // Pinned to the bottom of the ticket screen, always one tap away
 const idLabel = j => j && j.nsa ? '<span class="chip blue" style="padding:1px 6px">🛠 NSA</span> WO ' + esc(j.cni) : 'CNI ' + esc(j && j.cni);
+// Assigned → contacted → scheduled → visit → closed
+function progHtml(j) {
+  const v = visitOf(j.cni) || {}, t = todayISO();
+  const steps = [
+    { n: 'Assigned', done: true, when: sinceAssigned(j) ? sinceAssigned(j) + ' ago' : '' },
+    { n: 'Contacted', done: !!(j.attempts || j.appt), when: j.attempts ? j.attempts + '×' + (contactedToday(j) ? ' · today' : '') : '' },
+    { n: 'Scheduled', done: !!j.appt, when: j.appt ? (j.appt.date === t ? 'today' : nice(j.appt.date).replace(/,.*/, '')) : '' },
+    { n: 'Visit', done: !!v.out, when: v.out ? 'done' : v.in ? 'on site' : '' },
+    { n: 'Closed', done: false, when: '' },
+  ];
+  const now = steps.findIndex(x => !x.done);
+  return '<div class="prog">' + steps.map((x, i) => '<div class="st' + (x.done ? ' done' : i === now ? ' now' : '') + '"><span class="dot">' + (x.done ? '✓' : '') + '</span>' + x.n +
+    '<span class="when">' + esc(x.when) + '</span></div>').join('') + '</div>';
+}
+const jobPhone = j => (j.phone ? [j.phone] : phonesIn(j.note || ''))[0] || '';
+const firstName = s => String(s || '').trim().split(/\s+/)[0] || '';
+// The one thing to do next on this ticket
+function nextStep(j) {
+  const c = j.cni, v = visitOf(c) || {}, t = todayISO(), ph = jobPhone(j);
+  const call = ph ? { label: '📞 Call' + (firstName(j.customer) ? ' ' + esc(firstName(j.customer)) : ''), href: 'tel:' + ph.replace(/[^\d+]/g, ''), click: 'markCall(\'' + c + '\')' }
+                  : { label: '📞 Log a contact attempt', click: 'contactMenu(\'' + c + '\')' };
+  if (v.out) return { label: '📝 Close ' + (j.nsa ? 'job' : 'ticket'), click: (j.nsa ? 'openNsaClose' : 'openClosure') + '(\'' + c + '\')' };
+  if (v.in) return { label: '✅ Done — check out', click: 'visit(\'' + c + '\',\'out\');refreshFoot(\'' + c + '\')' };
+  if (j.rpos) return { label: '▶ Navigate', href: navUrl(j), blank: true };
+  if (!j.appt) return contactedToday(j) && /reached/i.test((j.lastAttempt || {}).note || '') ? { label: '📅 Schedule', click: 'openSchedule(\'' + c + '\')' } : call;
+  if (j.appt.date < t) return { label: '📅 Reschedule', click: 'openSchedule(\'' + c + '\')' };
+  if (j.appt.date === t) return store.get('rw_onway_' + c, '') === t ? { label: '📍 Arrived — check in', click: 'visit(\'' + c + '\',\'in\');refreshFoot(\'' + c + '\')' }
+                                                                  : { label: '🚗 On my way', click: 'onMyWay(\'' + c + '\')' };
+  return call;
+}
+function refreshFoot(cni) { setTimeout(() => { const f = $('#job-foot'), j = jobs.find(x => x.cni === cni); if (f && j) { f.outerHTML = jobFoot(j); } const p = $('#prog'); if (p && j) p.innerHTML = progHtml(j); }, 50); }
 function jobFoot(j) {
   if (session.user.trainee) return '';
-  return '<div class="sheet-foot" style="grid-template-columns:' + (session.user.admin ? '2fr 52px 1fr' : '1fr 52px') + '">' +
-    (j.nsa ? '<button class="act primary" style="padding:13px;font-size:15px" onclick="openNsaClose(\'' + j.cni + '\')">📝 Close job</button>'
-           : '<button class="act primary" style="padding:13px;font-size:15px" onclick="openClosure(\'' + j.cni + '\')">📝 Close ticket</button>') +
+  const n = nextStep(j), st = 'padding:14px;font-size:16px';
+  const primary = n.href ? '<a class="act primary" style="' + st + '" href="' + n.href + '"' + (n.blank ? ' target="_blank" rel="noopener"' : '') + (n.click ? ' onclick="' + n.click + '"' : '') + '>' + n.label + '</a>'
+                         : '<button class="act primary" style="' + st + '" onclick="' + n.click + '">' + n.label + '</button>';
+  return '<div class="sheet-foot" id="job-foot" style="grid-template-columns:1fr 52px 52px">' + primary +
+    '<button class="act" aria-label="More actions" style="font-size:20px;font-weight:800;padding:0" onclick="moreMenu(\'' + j.cni + '\')">⋯</button>' +
     '<button class="act" title="Call HP / Lenovo support or report an issue" style="font-size:20px;font-weight:800;color:var(--red);padding:0" onclick="issueMenu(\'' + j.cni + '\')">!</button>' +
-    (session.user.admin ? '<button class="act" onclick="adminMenu(\'' + j.cni + '\')">⚙ Admin</button>' : '') +
   '</div>';
+}
+function moreMenu(cni) {
+  const j = jobs.find(x => x.cni === cni) || { cni }, ph = jobPhone(j), v = visitOf(cni) || {};
+  menu(idLabel(j) + ' · ' + esc(j.company || ''), [
+    { label: '▶ Navigate', href: navUrl(j) },
+    ph ? { label: '✆ Call', sub: esc(ph), fn: () => { markCall(cni); location.href = 'tel:' + ph.replace(/[^\d+]/g, ''); } } : null,
+    { label: '📞 Log contact', sub: attemptsLabel(j.attempts || 0), fn: () => contactMenu(cni) },
+    { label: '📅 ' + (j.appt ? 'Reschedule' : 'Schedule'), fn: () => openSchedule(cni) },
+    { label: v.in && !v.out ? '🟢 On site' : '📍 Visit', sub: v.out ? 'done' : v.in ? 'since ' + clock(v.in) : 'check in / out', fn: () => visitMenu(cni) },
+    { label: '💬 Update', sub: 'to Teams', fn: () => teamsMenu(cni) },
+    { label: '📝 Close ' + (j.nsa ? 'job' : 'ticket'), fn: () => j.nsa ? openNsaClose(cni) : openClosure(cni) },
+    session.user.admin ? { label: '⚙ Admin', fn: () => adminMenu(cni) } : null,
+  ]);
+}
+// ── After a call: one tap to log how it went (goes to Fieldcode as a call log) ──
+function markCall(cni) { store.set('rw_pending_call', { cni, at: Date.now() }); }
+document.addEventListener('visibilitychange', () => {
+  if (document.visibilityState !== 'visible') return;
+  const p = store.get('rw_pending_call', null);
+  if (!p || Date.now() - p.at < 3000) return;
+  store.set('rw_pending_call', null);
+  if (Date.now() - p.at < 2 * 36e5) callSheet(p.cni, p.at);
+});
+function callSheet(cni, at) {
+  const j = jobs.find(x => x.cni === cni) || { cni };
+  closeMenu();
+  const bg = document.createElement('div');
+  bg.id = 'menu-bg';
+  const opts = [['reached', '✅ Reached — schedule it', 'opens scheduling next'], ['voicemail', '📼 Left a voicemail', ''], ['noanswer', '✖ No answer', ''], ['text', '💬 Sent a text instead', '']];
+  bg.innerHTML = '<div id="menu"><div class="mt" style="font-size:18px;font-weight:800;color:var(--text);margin-bottom:2px">How did the call go?</div>' +
+    '<div class="small" style="margin:0 4px 12px;color:var(--sub)">' + esc(j.customer || j.company || 'CNI ' + cni) + ' · called ' + clock(new Date(at).toISOString()) + '</div>' +
+    opts.map(o => '<button class="callopt" data-k="' + o[0] + '"><span>' + o[1] + (o[2] ? '<span class="sub">' + o[2] + '</span>' : '') + '</span></button>').join('') +
+    '<textarea class="in" id="call-note" style="min-height:52px;margin-top:4px" placeholder="Note (optional)"></textarea>' +
+    '<div class="actions" style="margin-top:10px"><button class="act" id="call-skip">Skip</button><button class="act primary" id="call-ok" disabled>Log it</button></div>' +
+    '<div class="small" style="text-align:center;margin-top:8px;color:var(--sub)">Goes to Fieldcode as a call log automatically</div></div>';
+  document.body.appendChild(bg);
+  let pick = '';
+  bg.querySelectorAll('.callopt').forEach(b => b.onclick = () => { pick = b.dataset.k; bg.querySelectorAll('.callopt').forEach(x => x.classList.toggle('on', x === b)); $('#call-ok').disabled = false; });
+  $('#call-skip').onclick = () => bg.remove();
+  bg.onclick = e => { if (e.target === bg) bg.remove(); };
+  $('#call-ok').onclick = async () => {
+    const extra = $('#call-note').value.trim();
+    const m = { reached: ['call', 'Reached'], voicemail: ['voicemail', ''], noanswer: ['call', 'No answer'], text: ['text', ''] }[pick];
+    const note = [m[1], extra].filter(Boolean).join(' — ');
+    bg.remove();
+    await saveContact(cni, m[0], note);
+    if (pick === 'reached') openSchedule(cni);
+  };
 }
 // ── "!" button: OEM support line (picked from brand, device and warranty) + other issues ──
 const OEM_LINES = [
@@ -942,17 +1095,22 @@ const METHOD = { call: '📞 Call', voicemail: '📼 Voicemail', text: '💬 Tex
 async function logContact(cni, method, btn) {
   const note = await ask(METHOD[method] + ' — note (optional)', { placeholder: 'e.g. no answer, left VM at main line', ok: 'Log attempt' });
   if (note === null) return;
-  btn.disabled = true;
+  if (btn) btn.disabled = true;
+  await saveContact(cni, method, note);
+  if (btn) btn.disabled = false;
+}
+async function saveContact(cni, method, note) {
   try {
     const r = await send('contact', { cni, method, note }, METHOD[method] + ' attempt ' + cni);
-    if (r.queued) { btn.disabled = false; return; }
-    const j = jobs.find(x => x.cni === cni); if (j) j.attempts = r.count;
-    $('#att-count').innerHTML = attemptsLabel(r.count);
+    const j = jobs.find(x => x.cni === cni);
+    if (j) j.lastAttempt = { time: new Date().toISOString(), method, note };
+    if (r.queued) { renderToday(); refreshFoot(cni); return; }
+    if (j) j.attempts = r.count;
+    if ($('#att-count')) $('#att-count').innerHTML = attemptsLabel(r.count);
     const list = $('#att-list'); if (list) list.innerHTML = attemptsHtml(r.attempts);
     toast(r.flagged ? 'Logged — ' + r.count + ' attempts, flagged to Admin Team' : 'Logged (' + r.count + ')', 3500);
-    renderToday(); renderJobsList();
+    renderToday(); renderJobsList(); refreshFoot(cni);
   } catch (e) { toast(e.message, 4000); }
-  btn.disabled = false;
 }
 function attemptsHtml(list) {
   return list.length ? '<div class="card feed">' + list.slice().reverse().map(a =>
@@ -1385,7 +1543,7 @@ function partStatus(p) {
   if (p.markedPickedUp && !(f && f.delivered)) return '<b>Picked up</b> (marked in the app)';
   if (!f) return '<b>No FedEx status yet</b>';
   const what = f.returned ? 'Returning to shipper' : f.delivered ? (f.onsite ? 'Delivered to the address' : 'Picked up' + (f.receivedBy ? ' by ' + f.receivedBy : ''))
-    : f.held ? 'Ready for pickup' : f.status || 'In transit';
+    : f.held ? 'Ready for pickup' : (f.status || 'In transit') + (f.holdBound ? ' → FedEx hold' : '');
   return '<b>' + esc(what) + '</b>' + [f.where, f.at].filter(Boolean).map(x => ' · ' + esc(x)).join('');
 }
 function partMenu(tracking, cni) {
@@ -1395,7 +1553,9 @@ function partMenu(tracking, cni) {
     { label: '✓ I picked it up', wide: true, fn: b => pickedUp(tracking, cni, b) },
     { label: '⏳ Hold extended', sub: f.held ? 'FedEx gave more days' : 'only once it\'s at FedEx', disabled: !f.held, fn: () => extendHold(tracking, cni) },
     { label: '📄 Open ticket', sub: 'CNI ' + esc(cni), fn: () => openJob(cni) },
-    { label: '🔎 FedEx tracking', href: 'https://www.fedex.com/fedextrack/?trknbr=' + encodeURIComponent(tracking) },
+    (p.carrier === 'UPS' ? { label: '🔎 UPS tracking', href: 'https://www.ups.com/track?tracknum=' + encodeURIComponent(tracking) }
+      : p.carrier === 'DHL' ? { label: '🔎 DHL tracking', href: 'https://www.dhl.com/us-en/home/tracking.html?tracking-id=' + encodeURIComponent(tracking) }
+      : { label: '🔎 FedEx tracking', href: 'https://www.fedex.com/fedextrack/?trknbr=' + encodeURIComponent(tracking) }),
     { label: '📋 Copy number', fn: () => { try { navigator.clipboard.writeText(tracking); toast('Copied ' + tracking); } catch (e) { toast(tracking, 5000); } } },
     { label: '🧾 Return drop-off receipt', sub: 'defective part sent back', wide: true, fn: () => openReceipt({ cni, type: 'fedex' }) },
   ]);
