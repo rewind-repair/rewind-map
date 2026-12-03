@@ -135,6 +135,7 @@
   .jrow { display: flex; align-items: center; gap: 12px; background: var(--panel); border: 1px solid var(--line); border-radius: 14px; padding: 12px 14px; margin-bottom: 8px; cursor: pointer; }
   .jrow .tm { width: 58px; flex-shrink: 0; font-weight: 800; font-size: 14px; line-height: 1.15; } .jrow .tm small { display: block; font-weight: 500; font-size: 11px; color: var(--sub); }
   .jrow .bd { flex: 1; min-width: 0; } .jrow .bd .co { font-size: 15px; } .jrow .bd .meta { white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+  .cni { font-family: ui-monospace, Menlo, Consolas, monospace; font-size: .92em; font-weight: 800; color: var(--accent); white-space: nowrap; margin-left: 6px; }
   .jrow .chev { color: var(--dim); font-size: 18px; } .jrow.urgent { border-color: var(--red); }
   .fold { display: flex; justify-content: space-between; align-items: center; width: 100%; text-align: left; background: var(--panel); border: 1px solid var(--line); border-radius: 14px; padding: 13px 14px; margin: 14px 0 8px; color: var(--text); font: inherit; }
   .fold b { font-size: 15px; } .fold .meta { margin-top: 2px; }
@@ -239,7 +240,7 @@
 const API = 'https://script.google.com/macros/s/AKfycbwBvMfaJCj-UDoE-Oa9jEcIYxy4XIT2v9hFHJ-kqkEHOs8afDBxL9KZiufacb1gVsATlQ/exec';
 const MAPS_KEY = 'AIzaSyBvtDmQkxaYjYffIyJYYH7I0waSvuKF3Eg';
 const AUTO_REFRESH_MIN = 5;
-const APP_VERSION = '3.68';
+const APP_VERSION = '3.69';
 const VAPID_PUBLIC = 'BP2C2HFEMyUFpKCzr7F5zXXF8RI12OnaS-eZohOoQmsoIXI3K9mclMpeti1Ey6-SpcI04Lp-SSR6rOHt0be9Q3E';   // phone notifications (the private half lives in the rewind-push worker)
 
 // ── Small helpers ─────────────────────────────────────────────────────────
@@ -414,7 +415,7 @@ const rposChip = j => j.rpos ? '<span class="chip red" style="background:rgba(22
 function jobCard(j) {
   const admin = session.user.admin && techFilter === 'ALL';
   return '<div class="card job" onclick="openJob(\'' + j.cni + '\')"' + (j.rpos ? ' style="border-left:4px solid var(--red)"' : '') + '>' +
-    '<div class="row between"><span class="co">' + esc(j.company || j.customer || 'CNI ' + j.cni) + '</span><span>' + rposChip(j) + apptChip(j) + '</span></div>' +
+    '<div class="row between"><span class="co">' + esc(j.company || j.customer || '') + cniTag(j) + '</span><span>' + rposChip(j) + apptChip(j) + '</span></div>' +
     '<div class="meta">' + esc(j.address || j.city || '') + '</div>' +
     (j.device ? '<div class="meta">' + KIND[deviceKind(j)] + ' ' + esc(j.device) + (deviceBrand(j) !== 'other' && !new RegExp(deviceBrand(j), 'i').test(j.device) ? ' · ' + deviceBrand(j) : '') + '</div>' : '') +
     '<div class="row small" style="margin-top:4px;flex-wrap:wrap">' + (j.assigned && shortDate(j.assigned) ? 'Assigned ' + shortDate(j.assigned) + ' · ' : '') + idLabel(j) + (j.wo ? ' · ' + esc(j.wo) : '') +
@@ -440,6 +441,7 @@ function assignedChip(j) {
   return '<span class="chip' + cls + '">With Rewind ' + s + '</span>';
 }
 const contactedToday = j => !!(j.lastAttempt && new Date(j.lastAttempt.time).toDateString() === new Date().toDateString());
+const cniTag = j => '<span class="cni">' + (j.nsa ? 'WO ' : '') + esc(j.cni) + '</span>';
 const jobSub = j => [j.device, (j.parts || []).length ? '📦 …' + j.parts[0].tracking.slice(-4) + (j.parts[0].part ? ' ' + j.parts[0].part : '') : ''].filter(Boolean).join(' · ') || j.address || j.city || '';
 function jobRowHtml(j) {
   const admin = session.user.admin && techFilter === 'ALL', t = todayISO(), d = j.appt && j.appt.date;
@@ -452,15 +454,15 @@ function jobRowHtml(j) {
     j.custWaiting ? '<span class="chip amber">✉ replied</span>' : '', j.hemAsk ? '<span class="chip amber">❓ HEM</span>' : '',
   ].filter(Boolean).join(' ');
   return '<div class="jrow' + (j.rpos ? ' urgent' : '') + '" onclick="openJob(\'' + j.cni + '\')"><div class="tm">' + tm + '</div><div class="bd">' +
-    '<div class="co">' + esc(j.company || j.customer || 'CNI ' + j.cni) + (admin ? ' <span class="chip">' + esc(j.tech) + '</span>' : '') + '</div>' +
+    '<div class="co">' + esc(j.company || j.customer || '') + cniTag(j) + (admin ? ' <span class="chip">' + esc(j.tech) + '</span>' : '') + '</div>' +
     '<div class="meta">' + esc(jobSub(j)) + '</div>' + (flags ? '<div style="margin-top:4px">' + flags + '</div>' : '') + '</div><span class="chev">›</span></div>';
 }
 function onMyWay(cni) { store.set('rw_onway_' + cni, todayISO()); sendUpdate(cni, 'onway'); const f = $('#job-foot'); const j = jobs.find(x => x.cni === cni); if (f && j) f.outerHTML = jobFoot(j); }
 function heroHtml(j) {
   const part = (j.parts || [])[0];
   return '<div class="hero" onclick="if(!event.target.closest(\'a,button\'))openJob(\'' + j.cni + '\')">' +
-    '<div class="row between"><span class="kicker">NEXT STOP</span><span class="small">' + idLabel(j) + '</span></div>' +
-    '<div><div class="when">' + esc(j.appt.time || 'Today') + '</div><div class="co">' + esc(j.company || j.customer || 'CNI ' + j.cni) + '</div>' +
+    '<div class="kicker">NEXT STOP</div>' +
+    '<div><div class="when">' + esc(j.appt.time || 'Today') + '</div><div class="co">' + esc(j.company || j.customer || '') + cniTag(j) + '</div>' +
     '<div class="meta">' + esc(j.address || j.city || '') + '</div></div>' +
     '<div>' + (part ? '<span class="chip amber">📦 Part …' + esc(part.tracking.slice(-4)) + (part.part ? ' · ' + esc(part.part.slice(0, 40)) : '') + '</span> ' : '') +
       (j.device ? '<span class="chip">' + esc(j.device) + '</span>' : '') + '</div>' +
@@ -807,7 +809,7 @@ async function openJob(cni) {
   const j = jobs.find(x => x.cni === cni) || { cni };
   // Last copy from this phone shows at once; the fresh one replaces it when it arrives
   const seen = store.get('rw_det_' + cni, null);
-  const sh = sheet(esc(j.company || 'CNI ' + cni), jobTop(j) + '<div id="det">' + (seen ? detailsHtml(seen) : '<div class="empty"><span class="spin"></span> Loading details…</div>') + '</div>');
+  const sh = sheet(esc(j.company || j.customer || '') + ' <span class="cni">' + (j.nsa ? 'WO ' : '') + esc(cni) + '</span>', jobTop(j) + '<div id="det">' + (seen ? detailsHtml(seen) : '<div class="empty"><span class="spin"></span> Loading details…</div>') + '</div>');
   sh.insertAdjacentHTML('beforeend', jobFoot(j));
   try {
     const d = (await api('details', { cni })).details;
