@@ -253,7 +253,7 @@
 const API = 'https://script.google.com/macros/s/AKfycbwBvMfaJCj-UDoE-Oa9jEcIYxy4XIT2v9hFHJ-kqkEHOs8afDBxL9KZiufacb1gVsATlQ/exec';
 const MAPS_KEY = 'AIzaSyBvtDmQkxaYjYffIyJYYH7I0waSvuKF3Eg';
 const AUTO_REFRESH_MIN = 5;
-const APP_VERSION = '3.71';
+const APP_VERSION = '3.72';
 const VAPID_PUBLIC = 'BP2C2HFEMyUFpKCzr7F5zXXF8RI12OnaS-eZohOoQmsoIXI3K9mclMpeti1Ey6-SpcI04Lp-SSR6rOHt0be9Q3E';   // phone notifications (the private half lives in the rewind-push worker)
 
 // ── Small helpers ─────────────────────────────────────────────────────────
@@ -1310,7 +1310,8 @@ function hpBoardBox(j) {
   return '<div class="sec"><h3>HP board info <span style="text-transform:none;letter-spacing:0">· PartSurfer' + (mb ? ' · motherboard swap' : '') + '</span></h3>' +
     '<div id="psbox">' + (cached ? psHtml(cached) : '<button class="act" style="width:100%" onclick="loadPartSurfer(\'' + j.cni + '\')">🧾 Look up SKU / BID / Feature Byte</button>') + '</div></div>';
 }
-const fbSpaced = fb => String(fb || '').replace(/(.{4})/g, '$1 ').trim();
+// HP sometimes sends the Feature Byte already spaced: keep its groups; otherwise group by 4
+const fbSpaced = fb => { const v = String(fb || '').trim(); return /\s/.test(v) ? v.replace(/\s+/g, ' ') : v.replace(/(.{4})/g, '$1 ').trim(); };
 function psRow(label, shown, raw) {
   return raw ? '<div class="row between" style="gap:10px;margin:6px 0;align-items:flex-start"><div style="min-width:0"><div class="small">' + label + '</div>' +
     '<div style="font-family:IBM Plex Mono,ui-monospace,Menlo,Consolas,monospace;font-size:15px;word-break:normal;overflow-wrap:anywhere;line-height:1.5">' + esc(shown) + '</div></div>' +
@@ -1319,7 +1320,7 @@ function psRow(label, shown, raw) {
 function psHtml(r) {
   return '<div class="card">' + (r.product ? '<div class="small" style="margin-bottom:4px">' + esc(r.product) + '</div>' : '') +
     psRow('Serial', r.serial, r.serial) + psRow('SKU', r.sku, r.sku) + psRow('BID', r.bid, r.bid) +
-    psRow('Feature Byte', fbSpaced(r.featureByte), r.featureByte) +
+    psRow('Feature Byte', fbSpaced(r.featureByte), String(r.featureByte || '').replace(/\s+/g, '')) +
     (r.note ? '<div class="small" style="color:var(--amber)">' + esc(r.note) + '</div>' : '') +
     '<div class="small" style="margin-top:6px">Copy gives the value without the spaces.</div></div>';
 }
