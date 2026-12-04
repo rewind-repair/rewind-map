@@ -3,7 +3,7 @@
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
-<meta name="theme-color" content="#12121a">
+<meta name="theme-color" content="#0d1410">
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
 <meta name="apple-mobile-web-app-title" content="Rewind">
@@ -12,20 +12,30 @@
 <link rel="apple-touch-icon" href="icon-192.png">
 <title>Rewind Jobs</title>
 <style>
+  /* IBM Plex (SIL Open Font License, fonts/OFL-IBM-Plex.txt), bundled so it works offline */
+  @font-face { font-family: "IBM Plex Sans"; font-weight: 400; font-display: swap; src: url(fonts/ibm-plex-sans-latin-400-normal.woff2) format("woff2"); }
+  @font-face { font-family: "IBM Plex Sans"; font-weight: 500; font-display: swap; src: url(fonts/ibm-plex-sans-latin-500-normal.woff2) format("woff2"); }
+  @font-face { font-family: "IBM Plex Sans"; font-weight: 600; font-display: swap; src: url(fonts/ibm-plex-sans-latin-600-normal.woff2) format("woff2"); }
+  @font-face { font-family: "IBM Plex Sans"; font-weight: 700 900; font-display: swap; src: url(fonts/ibm-plex-sans-latin-700-normal.woff2) format("woff2"); }
+  @font-face { font-family: "IBM Plex Mono"; font-weight: 400 500; font-display: swap; src: url(fonts/ibm-plex-mono-latin-400-normal.woff2) format("woff2"); }
+  @font-face { font-family: "IBM Plex Mono"; font-weight: 600 900; font-display: swap; src: url(fonts/ibm-plex-mono-latin-600-normal.woff2) format("woff2"); }
+  /* Dark Forest (default) */
   :root {
-    --bg: #12121a; --panel: #1a1a26; --panel2: #222232; --line: #2c2c40;
-    --text: #f2f2f6; --sub: #a0a0b4; --dim: #6c6c82;
-    --accent: #d8a86a; --green: #4fb37f; --blue: #6aa4e0; --red: #e06a6a; --amber: #e8a83a;
-    --radius: 12px; color-scheme: dark;
+    --bg: #0d1410; --panel: #141e18; --panel2: #1b2820; --line: #24362b;
+    --text: #ecf5ef; --sub: #9db5a6; --dim: #5f7a69;
+    --accent: #3ecf8e; --on-accent: #06140c; --green: #4fc27f; --blue: #6aa4e0; --red: #e46a6a; --amber: #e8a83a;
+    --radius: 16px; color-scheme: dark;
   }
+  /* Light Sage */
   :root[data-theme="light"] {
-    --bg: #f3f2ee; --panel: #ffffff; --panel2: #f0efea; --line: #dddcd4;
-    --text: #1b1b22; --sub: #5d5d6b; --dim: #9a9aa6;
-    --accent: #a8742e; --green: #23875a; --blue: #2f6db0; --red: #c03f3f; --amber: #b0761a; color-scheme: light;
+    --bg: #eef2ea; --panel: #fbfcf9; --panel2: #e6ece1; --line: #d3dccb;
+    --text: #1c241b; --sub: #5b6955; --dim: #9aa591;
+    --accent: #3f7d4e; --on-accent: #ffffff; --green: #2f7d4f; --blue: #2f6db0; --red: #b94040; --amber: #9c6a10; color-scheme: light;
   }
+  .mono, .cni, .last4, .partbox .trk { font-family: "IBM Plex Mono", ui-monospace, Menlo, Consolas, monospace; }
   * { box-sizing: border-box; margin: 0; padding: 0; }
   html, body { height: 100%; }
-  body { font: 15px/1.4 system-ui, -apple-system, "Segoe UI", sans-serif; background: var(--bg); color: var(--text);
+  body { font: 15px/1.4 "IBM Plex Sans", system-ui, -apple-system, "Segoe UI", sans-serif; background: var(--bg); color: var(--text);
          display: flex; flex-direction: column; -webkit-tap-highlight-color: transparent; }
   button { font: inherit; color: inherit; cursor: pointer; }
   a { color: var(--blue); }
@@ -64,7 +74,9 @@
   nav { display: flex; background: var(--panel); border-top: 1px solid var(--line); padding-bottom: env(safe-area-inset-bottom); flex-shrink: 0; }
   nav button { flex: 1; background: none; border: none; padding: 9px 4px 8px; font-size: 11px; color: var(--sub); display: flex; flex-direction: column; align-items: center; gap: 2px; }
   nav button b { font-size: 19px; line-height: 1; font-weight: 400; }
-  nav button.on { color: var(--accent); }
+  nav { padding: 6px 6px calc(6px + env(safe-area-inset-bottom)); gap: 4px; }
+  nav button { border-radius: 16px; transition: background .15s, color .15s; }
+  nav button.on { color: var(--accent); background: color-mix(in srgb, var(--accent) 16%, transparent); font-weight: 600; }
   #bell-badge .badge { position: absolute; top: -6px; right: -6px; margin: 0; }
   .notif { cursor: pointer; }
   .notif.unread { border-left: 3px solid var(--accent); }
@@ -98,7 +110,7 @@
   .actions { display: grid; grid-template-columns: repeat(3, 1fr); gap: 8px; }
   .act { background: var(--panel); border: 1px solid var(--line); border-radius: 10px; padding: 10px 6px; text-align: center; font-size: 13px; font-weight: 600; text-decoration: none; color: var(--text); }
   .act:active { background: var(--panel2); }
-  .act.primary { background: var(--accent); color: #1b1408; border-color: var(--accent); }
+  .act.primary { background: var(--accent); color: var(--on-accent); border-color: var(--accent); }
   .act.on { border-color: var(--accent); color: var(--accent); }
   .sheet-foot { display: grid; gap: 8px; padding: 10px 12px calc(10px + env(safe-area-inset-bottom)); background: var(--panel); border-top: 1px solid var(--line); }
   .note-row { display: flex; gap: 8px; align-items: flex-end; margin-top: 6px; }
@@ -107,7 +119,8 @@
   .loc { border: 1px solid var(--line); border-radius: var(--radius); background: var(--panel); margin-bottom: 10px; overflow: hidden; }
   .loc-head { padding: 10px 14px; border-bottom: 1px solid var(--line); background: var(--panel2); }
   .loc-head .co { font-size: 15px; }
-  .loc-part { padding: 10px 14px; border-top: 1px solid var(--line); }
+  .loc-part { padding: 10px 14px 10px 16px; border-top: 1px solid var(--line); box-shadow: inset 5px 0 0 var(--stripe, transparent); }
+  .pkey { display: flex; flex-wrap: wrap; gap: 4px 12px; margin: 2px 6px 10px; font-size: 11px; color: var(--sub); } .pkey i { display: inline-block; width: 4px; height: 12px; border-radius: 2px; margin-right: 5px; vertical-align: -1px; }
   .loc-part:first-of-type { border-top: none; }
   #menu-bg { position: fixed; inset: 0; background: rgba(0,0,0,.45); z-index: 50; display: flex; align-items: flex-end; justify-content: center; }
   #menu { background: var(--panel); border-radius: 16px 16px 0 0; width: 100%; max-width: 560px; padding: 14px 14px calc(14px + env(safe-area-inset-bottom)); }
@@ -117,25 +130,25 @@
   .act .sub { display: block; font-size: 11px; font-weight: 500; color: var(--sub); margin-top: 2px; }
   .partbox { border: 2px solid var(--accent); border-radius: var(--radius); padding: 10px 14px; margin-bottom: 8px; background: var(--panel); }
   .partbox .lbl { font-size: 11px; font-weight: 700; letter-spacing: .06em; text-transform: uppercase; color: var(--accent); }
-  .partbox .trk { font-family: ui-monospace, Menlo, Consolas, monospace; font-size: 15px; color: var(--sub); margin-top: 2px; }
+  .partbox .trk { font-family: "IBM Plex Mono", ui-monospace, Menlo, Consolas, monospace; font-size: 15px; color: var(--sub); margin-top: 2px; }
   .partbox .trk b { font-size: 26px; color: var(--accent); letter-spacing: .04em; }
   .partbox .pn { font-size: 15px; font-weight: 600; margin-top: 2px; word-break: break-word; }
   .egg { display: inline-block; margin-left: 4px; font-size: .8em; animation: egg 1.6s ease-in-out infinite; cursor: default; }
   @keyframes egg { 0%, 100% { transform: rotate(0); } 20% { transform: rotate(-14deg) scale(1.15); } 40% { transform: rotate(10deg); } 60% { transform: rotate(0); } }
-  .last4 { font-family: ui-monospace, Menlo, Consolas, monospace; font-weight: 800; color: var(--accent); }
+  .last4 { font-family: "IBM Plex Mono", ui-monospace, Menlo, Consolas, monospace; font-weight: 800; color: var(--accent); }
   .act:disabled { opacity: .45; }
   .act.wide { grid-column: span 3; padding: 13px; font-size: 15px; }
   /* 3.67 redesign: Today hero + compact rows, job progress, after-call sheet */
   .today-head { padding: 4px 4px 10px; } .today-head h2 { margin: 0; font-size: 26px; letter-spacing: -.3px; } .today-head .meta { margin-top: 2px; }
-  .hero { background: var(--panel); border: 1px solid var(--line); border-radius: 18px; padding: 16px; display: flex; flex-direction: column; gap: 10px; margin-bottom: 6px; cursor: pointer; }
+  .hero { background: var(--panel); border: 1px solid var(--line); border-radius: calc(var(--radius) + 2px); padding: 16px; display: flex; flex-direction: column; gap: 10px; margin-bottom: 6px; cursor: pointer; }
   .hero .kicker { font-size: 11px; font-weight: 800; letter-spacing: .08em; color: var(--accent); }
   .hero .when { font-size: 30px; font-weight: 800; letter-spacing: -.5px; line-height: 1.1; }
   .hero .co { font-size: 17px; }
   .hero .two { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; } .hero .two .act { padding: 14px 6px; font-size: 15px; }
-  .jrow { display: flex; align-items: center; gap: 12px; background: var(--panel); border: 1px solid var(--line); border-radius: 14px; padding: 12px 14px; margin-bottom: 8px; cursor: pointer; }
+  .jrow { display: flex; align-items: center; gap: 12px; background: var(--panel); border: 1px solid var(--line); border-radius: var(--radius); padding: 12px 14px; margin-bottom: 8px; cursor: pointer; }
   .jrow .tm { width: 58px; flex-shrink: 0; font-weight: 800; font-size: 14px; line-height: 1.15; } .jrow .tm small { display: block; font-weight: 500; font-size: 11px; color: var(--sub); }
   .jrow .bd { flex: 1; min-width: 0; } .jrow .bd .co { font-size: 15px; } .jrow .bd .meta { white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
-  .cni { font-family: ui-monospace, Menlo, Consolas, monospace; font-size: .92em; font-weight: 800; color: var(--accent); white-space: nowrap; margin-left: 6px; }
+  .cni { font-family: "IBM Plex Mono", ui-monospace, Menlo, Consolas, monospace; font-size: .92em; font-weight: 800; color: var(--accent); white-space: nowrap; margin-left: 6px; }
   .jrow .chev { color: var(--dim); font-size: 18px; } .jrow.urgent { border-color: var(--red); }
   .fold { display: flex; justify-content: space-between; align-items: center; width: 100%; text-align: left; background: var(--panel); border: 1px solid var(--line); border-radius: 14px; padding: 13px 14px; margin: 14px 0 8px; color: var(--text); font: inherit; }
   .fold b { font-size: 15px; } .fold .meta { margin-top: 2px; }
@@ -240,7 +253,7 @@
 const API = 'https://script.google.com/macros/s/AKfycbwBvMfaJCj-UDoE-Oa9jEcIYxy4XIT2v9hFHJ-kqkEHOs8afDBxL9KZiufacb1gVsATlQ/exec';
 const MAPS_KEY = 'AIzaSyBvtDmQkxaYjYffIyJYYH7I0waSvuKF3Eg';
 const AUTO_REFRESH_MIN = 5;
-const APP_VERSION = '3.69';
+const APP_VERSION = '3.70';
 const VAPID_PUBLIC = 'BP2C2HFEMyUFpKCzr7F5zXXF8RI12OnaS-eZohOoQmsoIXI3K9mclMpeti1Ey6-SpcI04Lp-SSR6rOHt0be9Q3E';   // phone notifications (the private half lives in the rewind-push worker)
 
 // ── Small helpers ─────────────────────────────────────────────────────────
@@ -1300,7 +1313,7 @@ function hpBoardBox(j) {
 const fbSpaced = fb => String(fb || '').replace(/(.{4})/g, '$1 ').trim();
 function psRow(label, shown, raw) {
   return raw ? '<div class="row between" style="gap:10px;margin:6px 0;align-items:flex-start"><div style="min-width:0"><div class="small">' + label + '</div>' +
-    '<div style="font-family:ui-monospace,Menlo,Consolas,monospace;font-size:15px;word-break:normal;overflow-wrap:anywhere;line-height:1.5">' + esc(shown) + '</div></div>' +
+    '<div style="font-family:IBM Plex Mono,ui-monospace,Menlo,Consolas,monospace;font-size:15px;word-break:normal;overflow-wrap:anywhere;line-height:1.5">' + esc(shown) + '</div></div>' +
     '<button class="act" style="flex:none;padding:6px 10px" onclick="psCopy(this)" data-v="' + esc(raw) + '">Copy</button></div>' : '';
 }
 function psHtml(r) {
@@ -1509,8 +1522,8 @@ function renderParts() {
           (f.fedexExtended ? '<br><span style="font-weight:500">FedEx extended ' + esc(f.fedexExtended) + '</span>' : '') + '</span>'
       : f && (f.returned || f.delivered) ? partChip(f).replace('class="chip', 'style="white-space:normal;text-align:center" class="chip') : '';
     // Left: number, status, ticket, part. Right: the countdown with the options button under it.
-    return '<div class="loc-part" style="display:grid;grid-template-columns:1fr auto;gap:2px 10px;align-items:start">' +
-      '<div style="min-width:0"><span class="trk" style="font-family:ui-monospace,Menlo,Consolas,monospace;color:var(--sub)">' +
+    return '<div class="loc-part" style="--stripe:' + partStripe(p) + ';display:grid;grid-template-columns:1fr auto;gap:2px 10px;align-items:start">' +
+      '<div style="min-width:0"><span class="trk" style="font-family:IBM Plex Mono,ui-monospace,Menlo,Consolas,monospace;color:var(--sub)">' +
         esc(p.tracking.slice(0, -4)) + '<span class="last4" style="font-size:17px">' + esc(p.tracking.slice(-4)) + '</span>' + egg(p.tracking) + '</span>' +
         '<div class="small" style="margin-top:2px">' + partStatus(p) + '</div>' +
         '<div class="small" style="margin-top:2px">CNI ' + esc(p.cni) + (p.company ? ' · ' + esc(p.company) : '') + (admin ? ' · <b>' + esc(p.tech) + '</b>' : '') + '</div>' +
@@ -1534,11 +1547,23 @@ function renderParts() {
         '</div>' + ps.map(partRow).join('') + '</div>';
     }).join('');
   };
-  el.innerHTML = (open.length ? '<div class="group">To pick up · ' + open.length + '</div>' + grouped(open) : '<div class="empty">Nothing waiting to be picked up</div>') +
+  const key = '<div class="pkey">' + [['var(--green)', 'Ready / picked up'], ['var(--blue)', 'On the way'], ['var(--amber)', 'Exception / 2 days left'], ['var(--red)', 'Last day / overdue / returned'], ['var(--dim)', 'No tracking']]
+    .map(([c, l]) => '<span><i style="background:' + c + '"></i>' + l + '</span>').join('') + '</div>';
+  el.innerHTML = key + (open.length ? '<div class="group">To pick up · ' + open.length + '</div>' + grouped(open) : '<div class="empty">Nothing waiting to be picked up</div>') +
     (gone.length ? '<div class="group" style="cursor:pointer" onclick="partsShowDone=!partsShowDone;renderParts()">' + (partsShowDone ? '▾' : '▸') +
       ' Picked up · ' + gone.length + '</div>' + (partsShowDone ? grouped(gone) : '') : '');
 }
 let partsShowDone = false;
+// The colored edge on each part: where it stands at a glance
+function partStripe(p) {
+  const f = p.fedex;
+  if (p.markedPickedUp || (f && f.delivered && (f.ours || f.onsite))) return 'var(--green)';
+  if (!f || f.other) return 'var(--dim)';
+  if (f.returned || (f.delivered && !f.ours)) return 'var(--red)';
+  if (f.held) return f.daysLeft != null && f.daysLeft <= 1 ? 'var(--red)' : f.daysLeft != null && f.daysLeft <= 2 ? 'var(--amber)' : 'var(--green)';
+  if (f.exceptionAt || /exception|delay|clearance|incorrect|unable/i.test(f.status || '')) return 'var(--amber)';
+  return 'var(--blue)';
+}
 // Where the package is, in words: "Ready for pickup · Clearwater, FL · 11/16 1:52 PM"
 function partStatus(p) {
   const f = p.fedex;
@@ -1954,6 +1979,47 @@ let payOffset = 0;
 let meTab = store.get('rw_me_tab', 'pay');
 // ── Closed: the tech's own closure log ──
 let closedDays = 60, closedQ = '';
+// ── My stats: closures over time, fix rate, revisits, and how the open list stands ──
+async function renderStats(el) {
+  if (session.user.admin && techFilter === 'ALL') { el.innerHTML = '<div class="empty">Pick a tech at the top to see their stats</div>'; return; }
+  el.innerHTML = '<div class="empty"><span class="spin"></span> Adding up your work…</div>';
+  try {
+    const r = await api('closed', { tech: techFilter, days: 90 });
+    const today = todayISO(), ago = n => addDays(today, -n);
+    const items = r.items, within = n => items.filter(i => i.day > ago(n));
+    const tile = (n, label, sub) => '<div class="card" style="margin:0;text-align:center;padding:12px 6px"><div style="font-size:26px;font-weight:700;line-height:1.1">' + n + '</div>' +
+      '<div class="small" style="margin-top:2px">' + label + '</div>' + (sub ? '<div class="small" style="color:var(--dim)">' + sub + '</div>' : '') + '</div>';
+    const d30 = within(30), fix = d30.length ? Math.round(100 * d30.filter(i => i.ok).length / d30.length) : null;
+    const revisit = d30.length ? Math.round(100 * d30.filter(i => i.visits > 1).length / d30.length) : null;
+    // on-site time from check-in / check-out ("9:05 AM")
+    const mins = s => { const m = String(s || '').match(/(\d{1,2}):(\d{2})\s*(AM|PM)?/i); if (!m) return null; let h = +m[1] % 12; if (/pm/i.test(m[3] || '')) h += 12; return h * 60 + +m[2]; };
+    const durs = d30.map(i => { const a = mins(i.checkIn), b = mins(i.checkOut); return a != null && b != null && b > a ? b - a : null; }).filter(x => x != null);
+    const avgOn = durs.length ? Math.round(durs.reduce((a, b) => a + b, 0) / durs.length) : null;
+    // last 12 weeks, Monday-based
+    const mon = d => { const x = new Date(d + 'T12:00:00'); x.setDate(x.getDate() - ((x.getDay() + 6) % 7)); return x.toISOString().slice(0, 10); };
+    const weeks = []; for (let k = 11; k >= 0; k--) weeks.push(mon(addDays(today, -7 * k)));
+    const per = weeks.map(w => items.filter(i => mon(i.day) === w).length), top = Math.max(1, ...per);
+    const bars = '<div style="display:flex;align-items:flex-end;gap:5px;height:90px;margin-top:10px">' + per.map((n, k) =>
+      '<div title="' + n + ' week of ' + esc(nice(weeks[k])) + '" style="flex:1;display:flex;flex-direction:column;align-items:center;justify-content:flex-end;height:100%">' +
+        '<span class="small" style="font-size:10px">' + (n || '') + '</span><div style="width:100%;height:' + Math.max(2, Math.round(70 * n / top)) + 'px;border-radius:5px 5px 2px 2px;background:' +
+        (k === 11 ? 'var(--accent)' : 'color-mix(in srgb, var(--accent) 45%, transparent)') + '"></div></div>').join('') + '</div>' +
+      '<div class="row between small" style="margin-top:4px;color:var(--dim)"><span>week of ' + esc(nice(weeks[0]).replace(/^[A-Za-z]+,?\s*/, '')) + '</span><span>this week</span></div>';
+    const mine = jobs.filter(j => session.user.admin ? j.tech === techFilter : true);
+    const unsched = mine.filter(j => !j.appt), oldest = unsched.map(j => Date.parse(j.assigned)).filter(x => !isNaN(x));
+    const avgAge = oldest.length ? (oldest.reduce((a, t) => a + (Date.now() - t), 0) / oldest.length / 864e5).toFixed(1) : null;
+    el.innerHTML =
+      '<div class="group">Closed</div><div style="display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px;margin-bottom:8px">' +
+        tile(within(7).length, 'last 7 days') + tile(d30.length, 'last 30 days') + tile(items.length, 'last 90 days') + '</div>' +
+      '<div class="card"><div class="row between"><b>Closures per week</b><span class="small">12 weeks</span></div>' + bars + '</div>' +
+      '<div class="group">Last 30 days</div><div style="display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px;margin-bottom:8px">' +
+        tile(fix == null ? '—' : fix + '%', 'fixed first try', d30.filter(i => !i.ok).length + ' not fixed') +
+        tile(revisit == null ? '—' : revisit + '%', 'needed a revisit') +
+        tile(avgOn == null ? '—' : (avgOn >= 60 ? Math.floor(avgOn / 60) + 'h ' + (avgOn % 60) + 'm' : avgOn + 'm'), 'avg on site') + '</div>' +
+      '<div class="group">Open now</div><div style="display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px;margin-bottom:8px">' +
+        tile(mine.length, 'open jobs') + tile(unsched.length, 'to schedule', avgAge != null ? 'avg ' + avgAge + ' days with Rewind' : '') +
+        tile(mine.filter(j => contactedToday(j)).length, 'contacted today') + '</div>';
+  } catch (e) { el.innerHTML = '<div class="empty">' + esc(e.message) + '</div>'; }
+}
 async function renderClosed(el) {
   if (session.user.admin && techFilter === 'ALL' && !closedQ) {
     el.innerHTML = '<div class="empty">Pick a tech at the top, or search all techs below</div>';
@@ -1990,12 +2056,13 @@ async function renderClosed(el) {
 async function renderPay() {
   if (view === 'pay') {
     const v = $('#view-pay');
-    v.innerHTML = '<div class="seg" style="margin:8px 4px 6px">' + [['pay', '$ Pay'], ['closed', '✅ Closed'], ['miles', '🚗 Miles'], ['receipts', '🧾 Receipts']].filter(([k]) => !(session.user.trainee && k === 'miles')).map(([k, l]) =>
+    v.innerHTML = '<div class="seg" style="margin:8px 4px 6px">' + [['pay', '$ Pay'], ['stats', '📊 Stats'], ['closed', '✅ Closed'], ['miles', '🚗 Miles'], ['receipts', '🧾 Receipts']].filter(([k]) => !(session.user.trainee && k === 'miles')).map(([k, l]) =>
       '<button class="' + (meTab === k ? 'on' : '') + '" onclick="meTab=\'' + k + '\';store.set(\'rw_me_tab\',meTab);renderPay()">' + l + '</button>').join('') + '</div><div id="me-body"></div>';
     if (session.user.trainee && meTab === 'miles') { meTab = 'pay'; return renderPay(); }
     if (meTab === 'miles') return renderMiles($('#me-body'));
     if (meTab === 'receipts') return renderReceipts($('#me-body'));
     if (meTab === 'closed') return renderClosed($('#me-body'));
+    if (meTab === 'stats') return renderStats($('#me-body'));
   }
   const el = view === 'admin' ? $('#admin-body') : $('#me-body');
   if (!el || (view !== 'pay' && !(view === 'admin' && adminTab === 'pay'))) return;
@@ -2221,7 +2288,7 @@ async function renderWatch() {
   let d;
   try { d = await api('partswatch'); } catch (e) { box.innerHTML = '<div class="empty">' + esc(e.message) + '</div>'; return; }
   const row = p => '<div class="card" id="pw-' + p.tracking + '"><div class="row between"><span class="co">' + esc(p.where || 'FedEx') + '</span><b>' + esc(techName(p.tech)) + '</b></div>' +
-    '<div style="margin-top:4px"><span class="trk" style="font-family:ui-monospace,Menlo,Consolas,monospace;color:var(--sub)">' + esc(p.tracking.slice(0, -4)) +
+    '<div style="margin-top:4px"><span class="trk" style="font-family:IBM Plex Mono,ui-monospace,Menlo,Consolas,monospace;color:var(--sub)">' + esc(p.tracking.slice(0, -4)) +
       '<span class="last4" style="font-size:16px">' + esc(p.tracking.slice(-4)) + '</span>' + egg(p.tracking) + '</span></div>' +
     '<div class="small">CNI ' + esc(p.cni) + (p.company ? ' · ' + esc(p.company) : '') + (p.pickup ? ' · ' + esc(p.pickup) : '') + '</div>' +
     '<div style="margin-top:6px">' + (p.daysLeft != null ? returnChip(p) : '<span class="chip amber">Ready for pickup</span>') + '</div>' +
