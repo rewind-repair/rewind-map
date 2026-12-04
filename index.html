@@ -253,7 +253,7 @@
 const API = 'https://script.google.com/macros/s/AKfycbwBvMfaJCj-UDoE-Oa9jEcIYxy4XIT2v9hFHJ-kqkEHOs8afDBxL9KZiufacb1gVsATlQ/exec';
 const MAPS_KEY = 'AIzaSyBvtDmQkxaYjYffIyJYYH7I0waSvuKF3Eg';
 const AUTO_REFRESH_MIN = 5;
-const APP_VERSION = '3.72';
+const APP_VERSION = '3.73';
 const VAPID_PUBLIC = 'BP2C2HFEMyUFpKCzr7F5zXXF8RI12OnaS-eZohOoQmsoIXI3K9mclMpeti1Ey6-SpcI04Lp-SSR6rOHt0be9Q3E';   // phone notifications (the private half lives in the rewind-push worker)
 
 // ── Small helpers ─────────────────────────────────────────────────────────
@@ -311,7 +311,27 @@ async function api(op, extra) {
   } catch (e) { throw Object.assign(new Error(navigator.onLine ? 'Could not reach the server' : 'No signal'), { offline: true }); }
   if (j.auth) { logout(); throw new Error(j.error || 'Signed out'); }
   if (!j.ok) throw new Error(j.error || 'Something went wrong');
+  if (!READ_OPS.has(op)) cfSkipUntil = Date.now() + 3 * 60e3;   // after a change, read from the relay for 3 min
   return j;
+}
+// Job list and parts come from the Cloudflare copy (fast). The relay answers when the copy is older than
+// 6 min, the Worker is down or slow, or right after this phone changed something.
+const CF_API = 'https://rewind-api.jiho-yun.workers.dev';
+const CF_MAX_AGE = 6 * 60e3;
+const READ_OPS = new Set(['login', 'jobs', 'parts', 'notifs', 'details', 'detailsall', 'schema', 'pay', 'closed', 'dashboard',
+  'search', 'scorecards', 'inbox', 'fclist', 'fcticket', 'fccard', 'replyqueue', 'mileagelist', 'metros', 'receipts', 'partswatch']);
+let cfSkipUntil = 0, lastNotifPoll = 0;
+async function fastApi(op, extra) {
+  if (session && session.pin && Date.now() > cfSkipUntil) {
+    const ctl = new AbortController(), t = setTimeout(() => ctl.abort(), 4000);
+    try {
+      const res = await fetch(CF_API + '/app', { method: 'POST', signal: ctl.signal,
+        body: JSON.stringify(Object.assign({ op }, extra || {}, { pin: session.pin })) });
+      const j = await res.json();
+      if (j.ok && j.at && Date.now() - Date.parse(j.at) < CF_MAX_AGE) return j;
+    } catch (e) {} finally { clearTimeout(t); }
+  }
+  return api(op, extra);
 }
 
 // ── Login ─────────────────────────────────────────────────────────────────
@@ -378,8 +398,12 @@ async function refresh(loud) {
   stamp('<span class="spin"></span> Updating…');
   if (view === 'parts' || parts === null || loud) loadParts();       // in parallel with the job list
   try {
-    const j = await api('jobs', { tech: techFilter });
+    const j = await fastApi('jobs', { tech: techFilter });
     jobs = j.jobs; lastAt = j.at; offline = false;
+    if (j.source === 'cf' && Date.now() - lastNotifPoll > 5 * 60e3) {   // the bell count still comes from the relay
+      lastNotifPoll = Date.now();
+      api('notifs').then(n => { notifs = n.notifs; setUnread(n.unread); }).catch(() => {});
+    }
     if (session.user.admin && (!rqData || Date.now() - (rqData.loaded || 0) > 120e3)) loadRq().catch(() => {});
     flushQueue();
     setUnread(j.unread);
@@ -1474,7 +1498,7 @@ async function loadParts() {
   if (!session) return;
   const el = $('#view-parts');
   if (parts === null) el.innerHTML = '<div class="empty"><span class="spin"></span> Checking FedEx…</div>';
-  try { parts = (await api('parts', { tech: techFilter })).parts; store.set('rw_parts_' + session.user.name, parts); }
+  try { parts = (await fastApi('parts', { tech: techFilter })).parts; store.set('rw_parts_' + session.user.name, parts); }
   catch (e) { parts = parts || store.get('rw_parts_' + session.user.name, []); if (!offline) toast(e.message, 4000); }
   renderParts();
 }
@@ -2189,7 +2213,7 @@ async function renderBoard() {
     '<button class="act" style="padding:8px 14px" onclick="boardDay=addDays(boardDay,1);renderBoard()">→</button></div>' +
     '<div id="board-map" style="height:280px;border-radius:12px;margin:0 4px 10px;background:var(--panel2)"></div><div id="board"><div class="empty"><span class="spin"></span></div></div>';
   let all;
-  try { all = techFilter === 'ALL' ? jobs : (await api('jobs', { tech: 'ALL' })).jobs; }
+  try { all = techFilter === 'ALL' ? jobs : (await fastApi('jobs', { tech: 'ALL' })).jobs; }
   catch (e) { $('#board').innerHTML = '<div class="empty">' + esc(e.message) + '</div>'; return; }
   const techs = session.techs.filter(t => t.tech !== 'OWN' || all.some(j => j.tech === 'OWN'));
   const cols = techs.map((t, i) => {
