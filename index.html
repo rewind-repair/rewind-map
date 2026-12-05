@@ -2733,7 +2733,7 @@ function rqList() {
       return '<div class="card" style="border-left:4px solid var(--' + ((Date.now() - Date.parse(x.since)) / 3600e3 >= 4 ? 'red' : 'amber') + ')">' +
         '<div class="row between"><span class="co">' + (cust ? '✉ ' : '❓ ') + esc(x.company || 'CNI ' + x.cni) + '</span>' + rqAge(x.since) + '</div>' +
         '<div class="small">CNI ' + esc(x.cni) + (x.city ? ' · ' + esc(x.city) : '') + (x.tech ? ' · <b>' + esc(x.tech) + '</b>' : '') + (x.status ? ' · ' + esc(x.status) : '') + (x.inApp ? '' : ' · not in the app') + '</div>' +
-        '<div class="small" style="margin-top:6px"><b>' + esc(x.from || (cust ? 'Customer' : 'HEM')) + '</b>' + (cust ? ' (customer)' : ' (HEM)') + '</div>' +
+        '<div class="small" style="margin-top:6px"><b>' + esc(x.from || (cust ? 'Customer' : 'HEM')) + '</b>' + (cust ? ' (customer) · <span style="color:var(--red)">tech hasn\'t answered in 24 h</span>' : ' (HEM)') + '</div>' +
         '<div class="small pre" style="margin-top:2px;max-height:6.5em;overflow:auto">' + esc(x.text) + '</div>' +
         '<div class="actions" style="margin-top:8px;grid-template-columns:' + (cust ? '1fr 1fr 1fr' : '2fr 1fr') + '">' +
           (cust ? '<button class="act" onclick="openReply(\'' + x.cni + '\',-2,\'confirm\')">✅ Confirm</button><button class="act" onclick="openReply(\'' + x.cni + '\',-2,\'propose\')">📅 Propose</button><button class="act" onclick="openReply(\'' + x.cni + '\',-2,\'custom\')">✍ Reply</button>'
