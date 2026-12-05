@@ -53,6 +53,12 @@
   .icon-btn { background: var(--panel2); border: 1px solid var(--line); border-radius: 8px; padding: 6px 9px; font-size: 14px; line-height: 1; }
   #stamp { font-size: 11px; color: var(--dim); padding: 4px 16px; background: var(--bg); flex-shrink: 0; }
   #stamp.offline { color: var(--amber); }
+  #qbar { display: none; padding: 8px 16px; background: var(--bg); border-bottom: 1px solid var(--line, rgba(127,127,127,.25)); font-size: 13px; flex-shrink: 0; }
+  #qbar.on { display: block; }
+  #qbar .qrow { display: flex; align-items: center; gap: 8px; padding: 3px 0; }
+  #qbar .qrow span { flex: 1; min-width: 0; }
+  #qbar .qrow.fail span { color: var(--amber); }
+  #qbar button { padding: 4px 10px; font-size: 12px; }
 
   /* Views */
   main { flex: 1; min-height: 0; position: relative; }
@@ -226,6 +232,7 @@
   <button class="icon-btn" onclick="sure('Sign out?','Sign out').then(y=>{if(y)logout()})" title="Sign out" style="font-size:12px">Sign out</button>
 </header>
 <div id="stamp"></div>
+<div id="qbar"></div>
 
 <main id="main" class="split">
   <section class="view" id="view-today"></section>
@@ -253,7 +260,7 @@
 const API = 'https://script.google.com/macros/s/AKfycbwBvMfaJCj-UDoE-Oa9jEcIYxy4XIT2v9hFHJ-kqkEHOs8afDBxL9KZiufacb1gVsATlQ/exec';
 const MAPS_KEY = 'AIzaSyBvtDmQkxaYjYffIyJYYH7I0waSvuKF3Eg';
 const AUTO_REFRESH_MIN = 5;
-const APP_VERSION = '3.73';
+const APP_VERSION = '3.74';
 const VAPID_PUBLIC = 'BP2C2HFEMyUFpKCzr7F5zXXF8RI12OnaS-eZohOoQmsoIXI3K9mclMpeti1Ey6-SpcI04Lp-SSR6rOHt0be9Q3E';   // phone notifications (the private half lives in the rewind-push worker)
 
 // ── Small helpers ─────────────────────────────────────────────────────────
@@ -310,7 +317,7 @@ async function api(op, extra) {
     j = await res.json();
   } catch (e) { throw Object.assign(new Error(navigator.onLine ? 'Could not reach the server' : 'No signal'), { offline: true }); }
   if (j.auth) { logout(); throw new Error(j.error || 'Signed out'); }
-  if (!j.ok) throw new Error(j.error || 'Something went wrong');
+  if (!j.ok) throw Object.assign(new Error(j.error || 'Something went wrong'), { retry: !!j.retry });
   if (!READ_OPS.has(op)) cfSkipUntil = Date.now() + 3 * 60e3;   // after a change, read from the relay for 3 min
   return j;
 }
@@ -383,7 +390,7 @@ function start() {
   $('#nav-pay').classList.toggle('hidden', !!u.admin && (!u.tech || u.tech === 'ADMIN'));   // a tech who's also admin keeps My pay
   document.body.classList.toggle('trainee', !!u.trainee);
   $('#nav-admin').classList.toggle('hidden', !u.admin);
-  flushQueue();
+  countQueue().then(flushQueue);
   const cached = store.get('rw_jobs_' + u.name + '_' + techFilter, null);
   if (cached) { jobs = cached.jobs; lastAt = cached.at; render(); }
   refresh();
@@ -399,10 +406,10 @@ async function refresh(loud) {
   if (view === 'parts' || parts === null || loud) loadParts();       // in parallel with the job list
   try {
     const j = await fastApi('jobs', { tech: techFilter });
-    jobs = j.jobs; lastAt = j.at; offline = false;
-    if (j.source === 'cf' && Date.now() - lastNotifPoll > 5 * 60e3) {   // the bell count still comes from the relay
+    jobs = j.jobs.filter(x => !pendingClose.has(x.cni)); lastAt = j.at; offline = false;
+    if (j.source === 'cf' && Date.now() - lastNotifPoll > 2 * 60e3) {   // bell count (also from Cloudflare)
       lastNotifPoll = Date.now();
-      api('notifs').then(n => { notifs = n.notifs; setUnread(n.unread); }).catch(() => {});
+      fastApi('notifs').then(n => { notifs = n.notifs; setUnread(n.unread); }).catch(() => {});
     }
     if (session.user.admin && (!rqData || Date.now() - (rqData.loaded || 0) > 120e3)) loadRq().catch(() => {});
     flushQueue();
@@ -689,7 +696,7 @@ function setUnread(n) {
 async function openNotifs() {
   sheet('Notifications', pushCard() + '<div class="row between" style="margin-bottom:8px"><span class="small" id="n-count"></span>' +
     '<button class="act" style="padding:6px 12px" onclick="markRead(null)">Mark all read</button></div><div id="n-list"><div class="empty"><span class="spin"></span></div></div>');
-  try { const j = await api('notifs'); notifs = j.notifs; setUnread(j.unread); renderNotifs(); }
+  try { const j = await fastApi('notifs'); notifs = j.notifs; setUnread(j.unread); renderNotifs(); }
   catch (e) { $('#n-list').innerHTML = '<div class="empty">' + esc(e.message) + '</div>'; }
 }
 function renderNotifs() {
@@ -849,7 +856,7 @@ async function openJob(cni) {
   const sh = sheet(esc(j.company || j.customer || '') + ' <span class="cni">' + (j.nsa ? 'WO ' : '') + esc(cni) + '</span>', jobTop(j) + '<div id="det">' + (seen ? detailsHtml(seen) : '<div class="empty"><span class="spin"></span> Loading details…</div>') + '</div>');
   sh.insertAdjacentHTML('beforeend', jobFoot(j));
   try {
-    const d = (await api('details', { cni })).details;
+    const d = (await fastApi('details', { cni })).details;
     store.set('rw_det_' + cni, d);
     if ($('#det')) $('#det').innerHTML = detailsHtml(d);
     if ($('#pbox') && d.partInfo) $('#pbox').outerHTML = partsBox(j, d.partInfo);
@@ -861,7 +868,7 @@ async function openJob(cni) {
 async function prefetchDetails() {
   if (document.hidden) return;
   try {
-    const all = (await api('detailsall', { tech: techFilter })).details || {};
+    const all = (await fastApi('detailsall', { tech: techFilter })).details || {};
     Object.keys(all).forEach(c => store.set('rw_det_' + c, all[c]));
     const open = new Set(jobs.map(j => j.cni));
     try { Object.keys(localStorage).filter(k => /^rw_det_/.test(k) && !open.has(k.slice(7))).forEach(k => localStorage.removeItem(k)); } catch (e) {}
@@ -1452,16 +1459,30 @@ async function submitClosure(cni) {
   const missing = schema.fields.filter(f => (f.required || f.extra) && shown(f) && !['auto', 'auto-email', 'skip', 'files', 'cne'].includes(f.kind) && !String(v[f.key] || '').trim());
   if (missing.length) { toast('Missing: ' + missing.map(f => f.label).join(', '), 4000); return; }
   if (!(await sure('Submit the closure for CNI ' + esc(cni) + '?', 'Submit'))) return;
-  const b = $('#cf-send'); b.disabled = true; b.innerHTML = '<span class="spin"></span> Sending…';
+  const b = $('#cf-send'); b.disabled = true; b.innerHTML = '<span class="spin"></span> Preparing photos…';
+  let files;
+  try { files = await closureFiles(); }
+  catch (e) { toast(e.message, 5000); b.disabled = false; b.textContent = 'Submit closure'; return; }
+  store.set('rw_close_' + cni, v);                         // kept until it's sent, so a failed one can be fixed
+  const clientId = (crypto.randomUUID ? crypto.randomUUID() : Date.now() + '-' + Math.random().toString(36).slice(2));
   try {
-    const files = await closureFiles();
-    if (files.length) b.innerHTML = '<span class="spin"></span> Uploading ' + files.length + ' photo' + (files.length === 1 ? '' : 's') + '…';
-    const r = await send('close', { cni, values: v, files }, 'closure ' + cni);
-    store.del('rw_close_' + cni);
-    if (!r.queued) toast(r.warning ? '⚠ ' + r.warning : 'Closure submitted ✓', r.warning ? 8000 : 3500);
-    closeSheet(); history.back();
-    jobs = jobs.filter(x => x.cni !== cni); render();
-  } catch (e) { toast(e.message, 5000); b.disabled = false; b.textContent = 'Submit closure'; }
+    await idb.add({ op: 'close', extra: { cni, values: v, files, clientId }, label: 'closure ' + cni, cni, at: new Date().toISOString(), user: session.user.name });
+  } catch (e) {                                            // no IndexedDB (private mode): send it the old way, waiting
+    b.innerHTML = '<span class="spin"></span> Sending…';
+    try {
+      const r = await api('close', { cni, values: v, files, clientId });
+      store.del('rw_close_' + cni);
+      toast(r.warning ? '⚠ ' + r.warning : 'Closure submitted ✓', r.warning ? 8000 : 3500);
+      closeSheet(); history.back(); jobs = jobs.filter(x => x.cni !== cni); render();
+    } catch (e2) { toast(e2.message, 5000); b.disabled = false; b.textContent = 'Submit closure'; }
+    return;
+  }
+  pendingClose.add(cni);
+  closeSheet(); history.back();
+  jobs = jobs.filter(x => x.cni !== cni); render();
+  toast('Closure saved — uploading in the background. Keep working; keep the app open until it shows sent.', 5000);
+  await countQueue();
+  flushQueue();
 }
 
 // ── NSA closure: pictures + notes only ──
@@ -1681,9 +1702,44 @@ const idb = {
   add(item) { return this.tx('readwrite', st => st.add(item)); },
   all() { return this.tx('readonly', st => st.getAll()); },
   del(id) { return this.tx('readwrite', st => st.delete(id)); },
+  put(item) { return this.tx('readwrite', st => st.put(item)); },
 };
-let queued = 0;
-async function countQueue() { try { queued = (await idb.all()).length; } catch (e) { queued = 0; } stamp(); }
+let queued = 0, pendingClose = new Set(), qItems = [];
+// Queue state → footer count, hidden jobs (closures on their way) and the bar under the header
+async function countQueue() {
+  try { qItems = (await idb.all()).filter(i => session && i.user === session.user.name); } catch (e) { qItems = []; }
+  queued = qItems.filter(i => !i.failed).length;
+  pendingClose = new Set(qItems.filter(i => i.op === 'close').map(i => i.cni || (i.extra || {}).cni));
+  renderQbar();
+  stamp();
+}
+function renderQbar() {
+  const bar = $('#qbar'); if (!bar) return;
+  const closes = qItems.filter(i => i.op === 'close');
+  bar.classList.toggle('on', closes.length > 0);
+  bar.innerHTML = closes.map(i => {
+    const c = esc(i.cni || (i.extra || {}).cni), n = ((i.extra || {}).files || []).length;
+    return i.failed
+      ? '<div class="qrow fail"><span>⚠ Closure CNI ' + c + ' not sent: ' + esc(i.failed) + '</span>' +
+        '<button class="act" onclick="retryQ(' + i.id + ')">Retry</button><button class="act" onclick="editQ(' + i.id + ')">Edit</button></div>'
+      : '<div class="qrow"><span><span class="spin"></span> Uploading closure CNI ' + c + (n ? ' · ' + n + ' photo' + (n === 1 ? '' : 's') : '') +
+        (flushing ? '' : ' · waiting for signal') + '</span></div>';
+  }).join('');
+}
+async function retryQ(id) {
+  const it = qItems.find(i => i.id === id); if (!it) return;
+  delete it.failed; await idb.put(it); await countQueue(); flushQueue();
+}
+// Back into the form with what was typed (photos have to be picked again)
+async function editQ(id) {
+  const it = qItems.find(i => i.id === id); if (!it) return;
+  const cni = it.cni || it.extra.cni;
+  store.set('rw_close_' + cni, it.extra.values || {});
+  await idb.del(id); await countQueue();
+  refresh();
+  openClosure(cni);
+  toast('Pick the photos again before sending', 4000);
+}
 // Like api(), but a request that can't reach the relay is kept and sent later
 async function send(op, extra, label) {
   try { return await api(op, extra); }
@@ -1699,22 +1755,36 @@ let flushing = false;
 async function flushQueue() {
   if (flushing || !session || !navigator.onLine) return;
   flushing = true;
+  renderQbar();
   try {
-    const items = (await idb.all()).filter(i => i.user === session.user.name).sort((a, b) => a.id - b.id);
+    const items = (await idb.all()).filter(i => i.user === session.user.name && !i.failed).sort((a, b) => a.id - b.id);
     let sent = 0;
     for (const it of items) {
-      try { await api(it.op, it.extra); sent++; await idb.del(it.id); }
+      try {
+        const r = await api(it.op, it.extra);
+        sent++; await idb.del(it.id);
+        if (it.op === 'close') {
+          const c = it.cni || it.extra.cni;
+          store.del('rw_close_' + c);
+          toast(r.warning ? '⚠ CNI ' + c + ': ' + r.warning : '✅ Closure CNI ' + c + ' sent', r.warning ? 8000 : 3500);
+        }
+        await countQueue();
+      }
       catch (e) {
-        if (e.offline) break;                                   // still no signal: try again later
-        await idb.del(it.id);
-        toast('Could not send saved ' + it.label + ': ' + e.message, 6000);
+        if (e.offline || e.retry) break;                       // no signal / first copy still saving: try again later
+        if (it.op === 'close') { it.failed = e.message; await idb.put(it); toast('⚠ Closure CNI ' + (it.cni || it.extra.cni) + ' not sent: ' + e.message, 7000); }
+        else { await idb.del(it.id); toast('Could not send saved ' + it.label + ': ' + e.message, 6000); }
+        await countQueue();
       }
     }
-    if (sent) toast('📶 Sent ' + sent + ' saved item' + (sent === 1 ? '' : 's'), 3500);
+    if (sent && items.some(i => i.op !== 'close')) toast('📶 Sent ' + sent + ' saved item' + (sent === 1 ? '' : 's'), 3500);
   } catch (e) { /* IndexedDB unavailable */ }
   flushing = false;
   countQueue();
 }
+// Anything waiting goes out as soon as possible: every 30 s, and when the app comes back to the front
+setInterval(() => { if (queued && !document.hidden) flushQueue(); }, 30e3);
+document.addEventListener('visibilitychange', () => { if (!document.hidden && queued) flushQueue(); });
 window.addEventListener('online', () => setTimeout(flushQueue, 1500));
 
 // ── Visit times (Arrived / Done) ──────────────────────────────────────────
@@ -2094,7 +2164,7 @@ async function renderPay() {
   if (session.user.admin && techFilter === 'ALL') { el.innerHTML = '<div class="empty">Pick a tech at the top to see their pay estimate</div>'; return; }
   el.innerHTML = '<div class="empty"><span class="spin"></span> Adding up your closures…</div>';
   try {
-    const p = await api('pay', { offset: payOffset, tech: techFilter });
+    const p = await fastApi('pay', { offset: payOffset, tech: techFilter });
     const kind = { computer: 'Computer', printer: 'Printer', trip: 'Trip', training: '👥 Training' };
     el.innerHTML = '<div class="row between" style="margin:8px 4px"><button class="act" onclick="payOffset++;renderPay()">‹ Earlier</button>' +
         '<b>' + esc(p.period.label) + '</b><button class="act" onclick="payOffset=Math.max(0,payOffset-1);renderPay()"' + (payOffset ? '' : ' disabled') + '>Later ›</button></div>' +
