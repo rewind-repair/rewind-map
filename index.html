@@ -262,7 +262,7 @@
 const API = 'https://script.google.com/macros/s/AKfycbwBvMfaJCj-UDoE-Oa9jEcIYxy4XIT2v9hFHJ-kqkEHOs8afDBxL9KZiufacb1gVsATlQ/exec';
 const MAPS_KEY = 'AIzaSyBvtDmQkxaYjYffIyJYYH7I0waSvuKF3Eg';
 const AUTO_REFRESH_MIN = 5;
-const APP_VERSION = '3.79';
+const APP_VERSION = '3.80';
 const VAPID_PUBLIC = 'BP2C2HFEMyUFpKCzr7F5zXXF8RI12OnaS-eZohOoQmsoIXI3K9mclMpeti1Ey6-SpcI04Lp-SSR6rOHt0be9Q3E';   // phone notifications (the private half lives in the rewind-push worker)
 
 // ── Small helpers ─────────────────────────────────────────────────────────
@@ -326,7 +326,7 @@ async function api(op, extra) {
   }
   if (j && !j.ok && (j.lost || j.error === 'bad secret')) j = { ok: false, retry: true, error: 'The server didn\'t get the request — try again' };
   if (j.auth) { logout(); throw new Error(j.error || 'Signed out'); }
-  if (!j.ok) throw Object.assign(new Error(j.error || 'Something went wrong'), { retry: !!j.retry });
+  if (!j.ok) throw Object.assign(new Error(j.error || 'Something went wrong'), { retry: !!j.retry, hem: !!j.hem, url: j.url });
   if (!READ_OPS.has(op)) cfSkipUntil = Date.now() + 3 * 60e3;   // after a change, read from the relay for 3 min
   return j;
 }
@@ -361,7 +361,10 @@ async function login() {
     session = { pin, user: j.user, techs: j.techs || [] };
     store.set('rw_session', session);
     start();
-  } catch (e) { session = null; $('#login-err').textContent = e.message; }
+  } catch (e) {
+    session = null; $('#login-err').textContent = e.message;
+    if (e.hem && e.url) setTimeout(() => { location.href = e.url + '#' + encodeURIComponent(pin); }, 700);   // HEM code → HEM ticket view, signed in
+  }
 }
 function logout() {
   store.del('rw_session'); session = null;

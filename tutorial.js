@@ -338,7 +338,8 @@ async function tutFinish() {
   const right = qs.filter(s => p.answers[s.id] === s.q.answer).length;
   const b = $('#tut-next'); b.disabled = true; b.innerHTML = '<span class="spin"></span> Saving…';
   try {
-    await api('tutorial', { done: true, version: TUTORIAL.version, checks: p.checks, score: right + '/' + qs.length });
+    const missed = qs.filter(s => p.answers[s.id] !== s.q.answer).map(s => s.id + ':' + p.answers[s.id]);   // question id : the option they picked
+    await api('tutorial', { done: true, version: TUTORIAL.version, checks: p.checks, score: right + '/' + qs.length, missed });
     if (TUTORIAL_UPDATES.length) api('tutorial', { seen: TUTORIAL_UPDATES.map(u => u.id) }).catch(() => {});
     TUTORIAL_UPDATES.forEach(u => store.set('rw_tut_seen_' + u.id, true));
     tutState = Object.assign({}, tutState, { done: new Date().toISOString() });
@@ -375,10 +376,30 @@ async function renderTraining() {
   box.innerHTML = '<div class="empty"><span class="spin"></span></div>';
   try {
     const d = await api('tutorialstatus');
+    // every quiz question by id: "welcome-0" → { q, options, answer, module }
+    const Q = {}; TUTORIAL.modules.forEach(m => (m.quiz || []).forEach((q, i) => { Q[m.id + '-' + i] = Object.assign({ module: m.title }, q); }));
+    const parse = x => (x.missed || []).map(s => { const [id, pick] = s.split(':'); return { id, pick: pick === undefined || pick === 'undefined' ? null : +pick }; }).filter(m => Q[m.id]);
+    const missedHtml = x => {
+      if (!x.done) return '';
+      if (x.missed === null) return '<div class="small" style="margin-top:4px;color:var(--sub)">Finished before missed questions were recorded' + (x.score ? ' · quiz ' + esc(x.score) : '') + '</div>';
+      const l = parse(x);
+      if (!l.length) return '<div class="small" style="margin-top:4px;color:var(--green)">All quick checks right' + (x.score ? ' (' + esc(x.score) + ')' : '') + '</div>';
+      return '<div class="small" style="margin-top:6px"><b style="color:var(--amber)">Missed ' + l.length + (x.score ? ' · quiz ' + esc(x.score) : '') + '</b></div>' +
+        l.map(m => '<div class="small" style="margin-top:4px;padding-left:10px;border-left:3px solid var(--amber)">' + esc(Q[m.id].q) +
+          (m.pick !== null && Q[m.id].options[m.pick] ? '<br><span style="color:var(--red)">Picked: ' + esc(Q[m.id].options[m.pick]) + '</span>' : '') +
+          '<br><span style="color:var(--green)">Right: ' + esc(Q[m.id].options[Q[m.id].answer]) + '</span></div>').join('');
+    };
     const row = x => '<div class="card"><div class="row between"><span class="co">' + esc(x.name) + ' <span class="chip">' + esc(x.tech || '') + '</span></span>' +
       (x.done ? '<span class="chip green">🎓 ' + esc(nice(String(x.done).slice(0, 10))) + '</span>' : x.grandfathered ? '<span class="chip">Grandfathered</span>' : x.active ? '<span class="chip amber">Not finished</span>' : '<span class="chip">Never logged in</span>') + '</div>' +
-      '<div class="small">Update cards seen: ' + x.seen + ' of ' + TUTORIAL_UPDATES.length + '</div></div>';
+      missedHtml(x) +
+      '<div class="small" style="margin-top:4px">Update cards seen: ' + x.seen + ' of ' + TUTORIAL_UPDATES.length + '</div></div>';
+    // most-missed questions across everyone who finished
+    const count = {}, took = d.users.filter(x => x.done && x.missed !== null).length;
+    d.users.forEach(x => parse(x).forEach(m => { count[m.id] = (count[m.id] || 0) + 1; }));
+    const top = Object.keys(count).sort((a, b) => count[b] - count[a]).slice(0, 5);
+    const topHtml = top.length ? '<div class="card"><b>Most missed</b> <span class="small">(' + took + ' finished)</span>' +
+      top.map(id => '<div class="small" style="margin-top:6px"><b>' + count[id] + '×</b> ' + esc(Q[id].q) + ' <span style="color:var(--sub)">· ' + esc(Q[id].module) + '</span></div>').join('') + '</div>' : '';
     box.innerHTML = '<div class="small" style="margin:0 4px 8px">Training guide v' + TUTORIAL.version + ' · ' + TUTORIAL.modules.length + ' sections · ' + TUTORIAL.checklist.length + ' checklist items. ' +
-      'Edit the content in <b>tutorial.js</b>. <a href="#" onclick="openTutorial(0);return false">Preview the guide</a></div>' + d.users.map(row).join('');
+      'Edit the content in <b>tutorial.js</b>. <a href="#" onclick="openTutorial(0);return false">Preview the guide</a></div>' + topHtml + d.users.map(row).join('');
   } catch (e) { box.innerHTML = '<div class="empty">' + esc(e.message) + '</div>'; }
 }
