@@ -260,7 +260,7 @@
 const API = 'https://script.google.com/macros/s/AKfycbwBvMfaJCj-UDoE-Oa9jEcIYxy4XIT2v9hFHJ-kqkEHOs8afDBxL9KZiufacb1gVsATlQ/exec';
 const MAPS_KEY = 'AIzaSyBvtDmQkxaYjYffIyJYYH7I0waSvuKF3Eg';
 const AUTO_REFRESH_MIN = 5;
-const APP_VERSION = '3.76';
+const APP_VERSION = '3.77';
 const VAPID_PUBLIC = 'BP2C2HFEMyUFpKCzr7F5zXXF8RI12OnaS-eZohOoQmsoIXI3K9mclMpeti1Ey6-SpcI04Lp-SSR6rOHt0be9Q3E';   // phone notifications (the private half lives in the rewind-push worker)
 
 // ── Small helpers ─────────────────────────────────────────────────────────
@@ -312,10 +312,17 @@ const navUrl = j => j.lat ? 'https://www.google.com/maps/dir/?api=1&destination=
 let session = store.get('rw_session', null);   // { pin, user, techs }
 async function api(op, extra) {
   let res, j;
-  try {
-    res = await fetch(API, { method: 'POST', body: JSON.stringify(Object.assign({ action: 'app', op }, extra || {}, { pin: session && session.pin })) });
-    j = await res.json();
-  } catch (e) { throw Object.assign(new Error(navigator.onLine ? 'Could not reach the server' : 'No signal'), { offline: true }); }
+  const body = JSON.stringify(Object.assign({ action: 'app', op }, extra || {}, { pin: session && session.pin }));
+  for (let attempt = 0; attempt < 3; attempt++) {
+    try {
+      res = await fetch(API, { method: 'POST', body });
+      j = await res.json();
+    } catch (e) { throw Object.assign(new Error(navigator.onLine ? 'Could not reach the server' : 'No signal'), { offline: true }); }
+    // Google's redirect sometimes delivers it empty (old relay: "bad secret"); nothing ran, so send it again
+    if (j && !j.ok && (j.lost || j.error === 'bad secret')) { await new Promise(r => setTimeout(r, 600 * (attempt + 1))); continue; }
+    break;
+  }
+  if (j && !j.ok && (j.lost || j.error === 'bad secret')) j = { ok: false, retry: true, error: 'The server didn\'t get the request — try again' };
   if (j.auth) { logout(); throw new Error(j.error || 'Signed out'); }
   if (!j.ok) throw Object.assign(new Error(j.error || 'Something went wrong'), { retry: !!j.retry });
   if (!READ_OPS.has(op)) cfSkipUntil = Date.now() + 3 * 60e3;   // after a change, read from the relay for 3 min
