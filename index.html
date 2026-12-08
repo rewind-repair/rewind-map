@@ -260,7 +260,7 @@
 const API = 'https://script.google.com/macros/s/AKfycbwBvMfaJCj-UDoE-Oa9jEcIYxy4XIT2v9hFHJ-kqkEHOs8afDBxL9KZiufacb1gVsATlQ/exec';
 const MAPS_KEY = 'AIzaSyBvtDmQkxaYjYffIyJYYH7I0waSvuKF3Eg';
 const AUTO_REFRESH_MIN = 5;
-const APP_VERSION = '3.75';
+const APP_VERSION = '3.76';
 const VAPID_PUBLIC = 'BP2C2HFEMyUFpKCzr7F5zXXF8RI12OnaS-eZohOoQmsoIXI3K9mclMpeti1Ey6-SpcI04Lp-SSR6rOHt0be9Q3E';   // phone notifications (the private half lives in the rewind-push worker)
 
 // ── Small helpers ─────────────────────────────────────────────────────────
@@ -418,6 +418,7 @@ async function refresh(loud) {
     render();
     if (loud) toast('Up to date');
     setTimeout(prefetchDetails, 1500);
+    setTimeout(checkRpos, 400);
   } catch (e) {
     offline = !navigator.onLine || /fetch|network/i.test(e.message);
     render();
@@ -485,15 +486,21 @@ function assignedChip(j) {
   return '<span class="chip' + cls + '">With Rewind ' + s + '</span>';
 }
 const contactedToday = j => !!(j.lastAttempt && new Date(j.lastAttempt.time).toDateString() === new Date().toDateString());
+const updatedToday = j => !!j.hold || contactedToday(j);          // a hold with a reason is the day's update
+const md = iso => { const m = String(iso || '').match(/^\d{4}-(\d{2})-(\d{2})/); return m ? +m[1] + '/' + +m[2] : ''; };
+const holdChip = j => j.hold ? '<span class="chip">⏸ Hold until ' + md(j.hold.until) + '</span>' : '';
+const rposState = j => !j.rpos ? '' : !j.rposAck ? '<span class="chip red">🚨 RPOS' + (j.rposSla ? ' ' + j.rposSla : '') + ' · answer needed</span>'
+  : j.rposAck.accepted ? '<span class="chip red">🚨 RPOS' + (j.rposSla ? ' ' + j.rposSla : '') + ' · accepted</span>'
+  : '<span class="chip red">❌ RPOS rejected · being reassigned</span>';
 const cniTag = j => '<span class="cni">' + (j.nsa ? 'WO ' : '') + esc(j.cni) + '</span>';
 const jobSub = j => [j.device, (j.parts || []).length ? '📦 …' + j.parts[0].tracking.slice(-4) + (j.parts[0].part ? ' ' + j.parts[0].part : '') : ''].filter(Boolean).join(' · ') || j.address || j.city || '';
 function jobRowHtml(j) {
   const admin = session.user.admin && techFilter === 'ALL', t = todayISO(), d = j.appt && j.appt.date;
   const tm = !d ? '<span style="color:var(--dim)">—</span>' : d === t ? esc(j.appt.time || 'Today') : esc(nice(d).replace(/,.*/, '')) + (j.appt.time ? '<small>' + esc(j.appt.time) + '</small>' : '');
   const flags = [
-    j.rpos ? '<span class="chip red">🚨 RPOS</span>' : '',
+    rposState(j), holdChip(j),
     !j.appt ? assignedChip(j) : '',
-    !j.appt && !j.rpos && !contactedToday(j) ? '<span class="chip amber">not contacted today</span>' : '',
+    !j.appt && !j.rpos && !updatedToday(j) ? '<span class="chip amber">no update today</span>' : '',
     j.attempts >= 3 ? '<span class="chip red">📞 ' + j.attempts + '</span>' : '',
     j.custWaiting ? '<span class="chip amber">✉ replied</span>' : '', j.hemAsk ? '<span class="chip amber">❓ HEM</span>' : '',
   ].filter(Boolean).join(' ');
@@ -526,10 +533,11 @@ let foldOpen = store.get('rw_fold', false);
 function renderToday() {
   const el = $('#view-today');
   if (!jobs.length) { el.innerHTML = '<div class="empty">No open jobs 🎉</div>'; return; }
-  const t = todayISO(), groups = { urgent: [], over: [], today: [], tomorrow: [], week: [], later: [], none: [] };
+  const t = todayISO(), groups = { urgent: [], over: [], today: [], tomorrow: [], week: [], later: [], none: [], hold: [] };
   jobs.forEach(j => {
     const d = j.appt && j.appt.date;
     if (j.rpos) groups.urgent.push(j);              // RPOS: always on top, whatever the date
+    else if (!d && j.hold) groups.hold.push(j);
     else if (!d) groups.none.push(j);
     else if (d < t) groups.over.push(j);
     else if (d === t) groups.today.push(j);
@@ -544,15 +552,15 @@ function renderToday() {
   const rest = todays.filter(j => j !== next);
   const rd = routeDay(), rn = rd ? jobs.filter(j => j.appt && j.appt.date === rd && j.lat).length : 0;
   const routeBtn = rn > 1 ? '<button class="act" style="width:100%;margin:2px 0 10px" onclick="openRoute()">🧭 Route for ' + (rd === t ? 'today' : nice(rd)) + ' · ' + rn + ' stops</button>' : '';
-  const notToday = groups.none.filter(j => !contactedToday(j)).length;
+  const notToday = groups.none.filter(j => !updatedToday(j)).length;
   const fold = groups.none.length ? '<button class="fold" onclick="foldOpen=!foldOpen;store.set(\'rw_fold\',foldOpen);renderToday()"><span><b>Needs scheduling · ' + groups.none.length + '</b>' +
-      (notToday ? '<div class="meta" style="color:var(--amber)">' + notToday + ' not contacted today</div>' : '<div class="meta">all contacted today</div>') + '</span><span class="chev">' + (foldOpen ? '▾' : '▸') + '</span></button>' +
+      (notToday ? '<div class="meta" style="color:var(--amber)">' + notToday + ' with no update today</div>' : '<div class="meta">all updated today</div>') + '</span><span class="chev">' + (foldOpen ? '▾' : '▸') + '</span></button>' +
       (foldOpen ? groups.none.sort((a, b) => (Date.parse(a.assigned) || 0) - (Date.parse(b.assigned) || 0)).map(jobRowHtml).join('') : '') : '';
   el.innerHTML = '<div class="today-head"><h2>Today</h2><div class="meta">' + (todays.length ? todays.length + ' stop' + (todays.length === 1 ? '' : 's') : 'No stops scheduled today') +
       (groups.none.length ? ' · ' + groups.none.length + ' to schedule' : '') + '</div></div>' +
     sec('🚨 Urgent — RPOS', groups.urgent) + (next ? heroHtml(next) : '') + routeBtn +
     (rest.length ? '<div class="group">Later today · ' + rest.length + '</div>' + rest.map(jobRowHtml).join('') : '') +
-    sec('Past date — reschedule or close', groups.over) + fold + sec('Tomorrow', groups.tomorrow) + sec('Next 7 days', groups.week) + sec('Later', groups.later);
+    sec('Past date — reschedule or close', groups.over) + fold + sec('⏸ On hold', groups.hold) + sec('Tomorrow', groups.tomorrow) + sec('Next 7 days', groups.week) + sec('Later', groups.later);
 }
 function renderJobs() {
   const el = $('#view-jobs');
@@ -972,12 +980,92 @@ function moreMenu(cni) {
     ph ? { label: '✆ Call', sub: esc(ph), fn: () => { markCall(cni); location.href = 'tel:' + ph.replace(/[^\d+]/g, ''); } } : null,
     { label: '📞 Log contact', sub: attemptsLabel(j.attempts || 0), fn: () => contactMenu(cni) },
     { label: '📅 ' + (j.appt ? 'Reschedule' : 'Schedule'), fn: () => openSchedule(cni) },
+    j.hold ? { label: '▶ Remove hold', sub: 'on hold until ' + md(j.hold.until), fn: () => removeHold(cni) }
+           : { label: '⏸ Put on hold', sub: 'with a reason and end date', fn: () => openHold(cni) },
+    j.rpos ? { label: '🚨 RPOS answer', sub: j.rposAck ? (j.rposAck.accepted ? 'accepted' : 'rejected') : 'not answered yet', fn: () => rposPopup(j, true) } : null,
     { label: v.in && !v.out ? '🟢 On site' : '📍 Visit', sub: v.out ? 'done' : v.in ? 'since ' + clock(v.in) : 'check in / out', fn: () => visitMenu(cni) },
     { label: '💬 Update', sub: 'to Teams', fn: () => teamsMenu(cni) },
     { label: '📝 Close ' + (j.nsa ? 'job' : 'ticket'), fn: () => j.nsa ? openNsaClose(cni) : openClosure(cni) },
     session.user.admin ? { label: '⚙ Admin', fn: () => adminMenu(cni) } : null,
   ]);
 }
+// ── On hold: until a date, with a reason. Counts as the ticket's update every day until then; HEM is told. ──
+const HOLD_REASONS = ['User out of town', 'User on leave', 'Site closed', 'Device not available', 'User asked to wait'];
+function openHold(cni) {
+  const j = jobs.find(x => x.cni === cni) || { cni };
+  closeMenu();
+  const max = addDays(todayISO(), 60);
+  sheet('Put CNI ' + esc(cni) + ' on hold', '<div class="card" style="margin-bottom:12px"><b>' + esc(j.company || '') + '</b><div class="meta">' + esc(j.address || j.city || '') + '</div></div>' +
+    '<label class="f"><span>On hold until <i>*</i></span><input class="in" type="date" id="hold-until" min="' + todayISO() + '" max="' + max + '"></label>' +
+    '<label class="f"><span>Reason <i>*</i></span><div class="seg" style="flex-wrap:wrap">' +
+      HOLD_REASONS.map(r => '<button type="button" onclick="$(\'#hold-reason\').value=\'' + r + '\';$(\'#hold-reason\').focus()">' + r + '</button>').join('') + '</div>' +
+      '<textarea class="in" id="hold-reason" style="min-height:60px;margin-top:6px" placeholder="e.g. User out of town until 12/15"></textarea></label>' +
+    '<button class="act primary wide" style="width:100%" id="hold-send" onclick="sendHold(\'' + cni + '\')">⏸ Put on hold</button>' +
+    '<div class="small" style="margin-top:10px">Counts as this ticket\'s update every day until the end date. Posts in the HEM general chat: “CNI ' + esc(cni) + ' - On hold until [date]: [reason]”. Keep the reason about the customer side.</div>');
+}
+async function sendHold(cni) {
+  const until = $('#hold-until').value, reason = $('#hold-reason').value.trim();
+  if (!until) { toast('Pick the date the hold ends'); return; }
+  if (reason.length < 5) { toast('Give the reason'); return; }
+  const b = $('#hold-send'); b.disabled = true; b.innerHTML = '<span class="spin"></span> Saving…';
+  try {
+    await api('hold', { cni, until, reason });
+    const j = jobs.find(x => x.cni === cni); if (j) j.hold = { until, reason, by: session.user.name, at: new Date().toISOString() };
+    closeSheet(); history.back(); render();
+    toast('⏸ On hold until ' + md(until) + ' — HEM told', 3500);
+  } catch (e) { toast(e.message, 5000); b.disabled = false; b.textContent = '⏸ Put on hold'; }
+}
+async function removeHold(cni) {
+  closeMenu();
+  if (!(await sure('Take CNI ' + esc(cni) + ' off hold? It will need a contact attempt again each day.', 'Remove hold'))) return;
+  try { await api('hold', { cni, remove: true }); const j = jobs.find(x => x.cni === cni); if (j) j.hold = null; render(); toast('Hold removed'); }
+  catch (e) { toast(e.message, 5000); }
+}
+
+// ── RPOS: a pop-up to confirm or reject as soon as one is on your list ──
+let rposOpen = false;
+function checkRpos() {
+  if (rposOpen || !session || session.user.trainee || $('#menu-bg')) return;
+  const mine = String(session.user.tech || '').toUpperCase();
+  const j = jobs.find(x => x.rpos && !x.rposAck && String(x.tech || '').toUpperCase() === mine && !pendingClose.has(x.cni));
+  if (j) rposPopup(j);
+}
+function rposPopup(j, fromMenu) {
+  closeMenu();
+  rposOpen = true;
+  const sla = j.rposSla === 'SBD' ? 'Same business day (4-hour SLA)' : j.rposSla === 'NBD' ? 'Next business day' : 'Urgent';
+  const bonus = j.rposSla === 'SBD' ? '+$20' : j.rposSla === 'NBD' ? '+$10' : '';
+  const bg = document.createElement('div');
+  bg.id = 'menu-bg';
+  bg.innerHTML = '<div id="menu" style="border-top:4px solid var(--red)">' +
+    '<div class="mt" style="font-size:19px;font-weight:800;color:var(--red);margin-bottom:4px">🚨 RPOS ticket for you</div>' +
+    '<div style="font-weight:700">' + esc(j.company || j.customer || '') + ' <span class="cni">' + esc(j.cni) + '</span></div>' +
+    '<div class="small" style="margin:2px 0 8px;color:var(--sub)">' + esc([j.city, j.device].filter(Boolean).join(' · ')) + '</div>' +
+    '<div class="card" style="margin-bottom:10px"><b>' + sla + '</b>' + (bonus ? ' · <b style="color:var(--green)">' + bonus + ' on top of the ticket rate</b>' : '') +
+      '<div class="small" style="margin-top:4px">Can you take it within the SLA? We may also call you about it.</div></div>' +
+    (j.rposAck ? '<div class="small" style="margin-bottom:8px">You answered: <b>' + (j.rposAck.accepted ? 'accepted' : 'rejected') + '</b></div>' : '') +
+    '<textarea class="in" id="rpos-reason" style="min-height:52px;display:none" placeholder="Why can\'t you take it? (e.g. booked all day, out of town)"></textarea>' +
+    '<div class="actions" style="margin-top:8px"><button class="act" id="rpos-no" style="color:var(--red)">✖ Reject</button><button class="act primary" id="rpos-yes">✅ Confirm</button></div>' +
+    (fromMenu ? '<button class="act" id="rpos-close" style="width:100%;margin-top:8px">Close</button>' : '') + '</div>';
+  document.body.appendChild(bg);
+  const done = () => { rposOpen = false; bg.remove(); };
+  const send = async accept => {
+    const reason = $('#rpos-reason').value.trim();
+    if (!accept && reason.length < 3) { $('#rpos-reason').style.display = 'block'; $('#rpos-reason').focus(); toast('Say why you can\'t take it'); return; }
+    bg.querySelectorAll('button').forEach(b => b.disabled = true);
+    try {
+      await api('rposack', { cni: j.cni, accept, reason });
+      j.rposAck = { accepted: accept, reason, tech: session.user.tech, at: new Date().toISOString() };
+      done(); render();
+      toast(accept ? '✅ RPOS confirmed — dispatch has been told' : 'Rejected — dispatch will reassign it', 4000);
+      setTimeout(checkRpos, 800);
+    } catch (e) { toast(e.message, 5000); bg.querySelectorAll('button').forEach(b => b.disabled = false); }
+  };
+  $('#rpos-yes').onclick = () => send(true);
+  $('#rpos-no').onclick = () => { const r = $('#rpos-reason'); if (r.style.display === 'none') { r.style.display = 'block'; r.focus(); $('#rpos-no').textContent = '✖ Send rejection'; } else send(false); };
+  if (fromMenu) $('#rpos-close').onclick = done;
+}
+
 // ── After a call: one tap to log how it went (goes to Fieldcode as a call log) ──
 function markCall(cni) { store.set('rw_pending_call', { cni, at: Date.now() }); }
 document.addEventListener('visibilitychange', () => {
@@ -2177,7 +2265,7 @@ async function renderPay() {
       '<div class="card"><div class="row between"><span class="co">Estimated pay' + (session.user.admin ? ' · ' + esc(p.tech) : '') + '</span><b style="font-size:22px">$' + p.total + '</b></div>' +
         '<div class="small" style="margin-top:4px">' + p.counts.computer + ' computer · ' + p.counts.printer + ' printer · ' + p.counts.trip + ' trip' + (p.counts.training ? ' · ' + p.counts.training + ' training' : '') + '</div></div>' +
       (p.items.length ? p.items.map(i => '<div class="card job" onclick="openJob(\'' + i.cni + '\')"><div class="row between"><span class="co">' + esc(i.company || 'CNI ' + i.cni) + '</span><b>$' + i.pay + '</b></div>' +
-        '<div class="small">' + esc(nice(i.day)) + ' · CNI ' + esc(i.cni) + ' · ' + kind[i.kind] + (i.ok ? '' : ' · not fixed') + (i.dup ? ' · <span style="color:var(--amber)">another visit this period</span>' : '') + '</div></div>').join('')
+        '<div class="small">' + esc(nice(i.day)) + ' · CNI ' + esc(i.cni) + ' · ' + kind[i.kind] + (i.rpos ? ' · 🚨 RPOS ' + esc(i.rpos) : '') + (i.ok ? '' : ' · not fixed') + (i.dup ? ' · <span style="color:var(--amber)">another visit this period</span>' : '') + '</div></div>').join('')
         : '<div class="empty">No closures in this period yet</div>') +
       '<div class="small" style="margin:10px 4px">' + esc(p.note) + '</div>';
   } catch (e) { el.innerHTML = '<div class="empty">' + esc(e.message) + '</div>'; }
