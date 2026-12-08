@@ -262,7 +262,7 @@
 const API = 'https://script.google.com/macros/s/AKfycbwBvMfaJCj-UDoE-Oa9jEcIYxy4XIT2v9hFHJ-kqkEHOs8afDBxL9KZiufacb1gVsATlQ/exec';
 const MAPS_KEY = 'AIzaSyBvtDmQkxaYjYffIyJYYH7I0waSvuKF3Eg';
 const AUTO_REFRESH_MIN = 5;
-const APP_VERSION = '3.83';
+const APP_VERSION = '3.84';
 const VAPID_PUBLIC = 'BP2C2HFEMyUFpKCzr7F5zXXF8RI12OnaS-eZohOoQmsoIXI3K9mclMpeti1Ey6-SpcI04Lp-SSR6rOHt0be9Q3E';   // phone notifications (the private half lives in the rewind-push worker)
 
 // ── Small helpers ─────────────────────────────────────────────────────────
@@ -1404,6 +1404,7 @@ async function openClosure(cni) {
     const id = 'f_' + f.key, req = f.required ? ' <i>*</i>' : '';
     let val = draft[f.key] ?? (f.extra ? extraDefault(f, j) : f.kind === 'cni' ? cni + (j.wo ? ' / ' + j.wo : '') : f.kind === 'cne' ? (j.wo || '') : f.kind === 'agent' ? session.user.name : fromVisit(f) || (f.kind === 'date' ? todayISO() : ''));
     let input;
+    if (f.kind === 'choice' && !Array.isArray(f.choices)) f.kind = 'text';   // a question without options: plain answer box
     if (f.kind === 'choice') {
       input = '<div class="seg" data-key="' + f.key + '">' + f.choices.map(c => '<button type="button" class="' + (val === c ? 'on' : '') + '" onclick="segPick(this)">' + esc(c) + '</button>').join('') + '</div>' +
               '<input type="hidden" id="' + id + '" value="' + esc(val) + '">';
@@ -1419,8 +1420,11 @@ async function openClosure(cni) {
       esc(f.extra ? f.label.replace(/^FC:\s*/, '') : f.label) + req + '</span>' + input + '</label>';
   };
   field.headDone = false;
+  let formHtml;
+  try { formHtml = schema.fields.map(field).join(''); }
+  catch (e) { $('#cf').innerHTML = '<div class="empty">The closure form couldn\'t be drawn (' + esc(e.message) + '). Tell dispatch, and use the Google Form for now.</div>'; return; }
   $('#cf').innerHTML = '<div class="card" style="margin-bottom:12px"><b>' + esc(j.company || '') + '</b><div class="meta">' + esc(j.address || '') + '</div></div>' +
-    schema.fields.map(field).join('') +
+    formHtml +
     '<button class="act primary wide" style="width:100%" id="cf-send" onclick="submitClosure(\'' + cni + '\')">Submit closure</button>' +
     '<div class="small" style="text-align:center;margin-top:8px">Goes into the same closure form sheet as the Google Form.</div>';
   // Questions for unsuccessful visits only show once "No" is picked
