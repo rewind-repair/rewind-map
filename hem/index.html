@@ -1,1 +1,269 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Rewind Tickets</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=IBM+Plex+Sans:wght@400;500;600;700&family=IBM+Plex+Mono:wght@500;600&display=swap" rel="stylesheet">
+<style>
+:root { --bg: #f4f6f3; --panel: #ffffff; --line: #dfe5dc; --text: #1c2a22; --sub: #5d6d63; --accent: #2f7a54; --accent-soft: #e3f0e8;
+  --amber: #b7791f; --amber-soft: #fbf1df; --red: #c0392b; --red-soft: #fbe7e4; --blue: #2b6cb0; --blue-soft: #e6effa; }
+@media (prefers-color-scheme: dark) { :root:not([data-theme="light"]) { --bg: #151a17; --panel: #1d2420; --line: #2c3631; --text: #e7ece8; --sub: #9aa8a0;
+  --accent: #5cc08b; --accent-soft: #1f3528; --amber: #e2b05a; --amber-soft: #3a2f1c; --red: #f07a6b; --red-soft: #3c2320; --blue: #7fb3ee; --blue-soft: #1e2b3c; } }
+* { box-sizing: border-box; }
+body { margin: 0; background: var(--bg); color: var(--text); font: 15px/1.45 'IBM Plex Sans', system-ui, sans-serif; }
+button, input, select, textarea { font: inherit; color: inherit; }
+.mono { font-family: 'IBM Plex Mono', ui-monospace, Menlo, monospace; }
+header { position: sticky; top: 0; z-index: 5; background: var(--panel); border-bottom: 1px solid var(--line); }
+.bar { max-width: 1200px; margin: 0 auto; padding: 12px 16px; display: flex; align-items: center; gap: 12px; flex-wrap: wrap; }
+.brand { font-weight: 700; font-size: 17px; }
+.brand small { font-weight: 500; color: var(--sub); margin-left: 6px; font-size: 13px; }
+.grow { flex: 1; }
+.meta { color: var(--sub); font-size: 13px; }
+.btn { border: 1px solid var(--line); background: var(--panel); border-radius: 10px; padding: 8px 12px; cursor: pointer; }
+.btn:hover { border-color: var(--accent); }
+.btn.primary { background: var(--accent); border-color: var(--accent); color: #fff; font-weight: 600; }
+.btn:disabled { opacity: .5; cursor: default; }
+main { max-width: 1200px; margin: 0 auto; padding: 16px; }
+.tools { display: flex; gap: 10px; flex-wrap: wrap; align-items: center; margin-bottom: 12px; }
+.tools input[type=search] { flex: 1 1 260px; min-width: 0; padding: 10px 12px; border-radius: 10px; border: 1px solid var(--line); background: var(--panel); }
+.tools select { padding: 9px 10px; border-radius: 10px; border: 1px solid var(--line); background: var(--panel); }
+.chips { display: flex; gap: 6px; flex-wrap: wrap; margin-bottom: 12px; }
+.chip { border: 1px solid var(--line); background: var(--panel); border-radius: 999px; padding: 5px 12px; font-size: 13px; cursor: pointer; white-space: nowrap; }
+.chip.on { background: var(--accent); border-color: var(--accent); color: #fff; }
+.chip .n { opacity: .7; margin-left: 4px; }
+.tag { display: inline-block; border-radius: 6px; padding: 1px 7px; font-size: 12px; font-weight: 600; white-space: nowrap; }
+.tag.green { background: var(--accent-soft); color: var(--accent); }
+.tag.amber { background: var(--amber-soft); color: var(--amber); }
+.tag.red { background: var(--red-soft); color: var(--red); }
+.tag.blue { background: var(--blue-soft); color: var(--blue); }
+.tag.grey { background: var(--bg); color: var(--sub); border: 1px solid var(--line); }
+table { width: 100%; border-collapse: collapse; background: var(--panel); border: 1px solid var(--line); border-radius: 12px; overflow: hidden; }
+th { text-align: left; font-size: 12px; text-transform: uppercase; letter-spacing: .04em; color: var(--sub); font-weight: 600; padding: 10px 12px; border-bottom: 1px solid var(--line); background: var(--panel); }
+td { padding: 10px 12px; border-bottom: 1px solid var(--line); vertical-align: top; }
+tr.row { cursor: pointer; }
+tr.row:hover td { background: var(--accent-soft); }
+tr:last-child td { border-bottom: 0; }
+.cni { font-weight: 600; color: var(--accent); }
+.sub { color: var(--sub); font-size: 13px; }
+.upd { font-size: 13px; max-width: 360px; }
+.empty { text-align: center; color: var(--sub); padding: 40px 0; }
+/* drawer */
+#shade { position: fixed; inset: 0; background: rgba(0,0,0,.35); z-index: 20; display: none; }
+#drawer { position: fixed; top: 0; right: 0; bottom: 0; width: min(560px, 100%); background: var(--bg); z-index: 21; overflow-y: auto; transform: translateX(100%); transition: transform .18s; box-shadow: -8px 0 24px rgba(0,0,0,.15); }
+body.open #shade { display: block; }
+body.open #drawer { transform: none; }
+.dhead { position: sticky; top: 0; background: var(--panel); border-bottom: 1px solid var(--line); padding: 14px 16px; display: flex; gap: 10px; align-items: flex-start; }
+.dhead h2 { margin: 0; font-size: 19px; }
+.dbody { padding: 16px; display: grid; gap: 12px; }
+.card { background: var(--panel); border: 1px solid var(--line); border-radius: 12px; padding: 12px 14px; }
+.card h3 { margin: 0 0 8px; font-size: 13px; text-transform: uppercase; letter-spacing: .05em; color: var(--sub); }
+.kv { display: grid; grid-template-columns: 120px 1fr; gap: 4px 10px; font-size: 14px; }
+.kv div:nth-child(odd) { color: var(--sub); }
+.tl { list-style: none; margin: 0; padding: 0; }
+.tl li { padding: 8px 0 8px 14px; border-left: 2px solid var(--line); position: relative; }
+.tl li::before { content: ''; position: absolute; left: -5px; top: 14px; width: 8px; height: 8px; border-radius: 50%; background: var(--accent); }
+.tl .when { font-size: 12px; color: var(--sub); }
+textarea { width: 100%; min-height: 64px; border-radius: 10px; border: 1px solid var(--line); background: var(--bg); padding: 8px 10px; resize: vertical; }
+a { color: var(--accent); }
+/* login */
+.login { max-width: 360px; margin: 12vh auto 0; background: var(--panel); border: 1px solid var(--line); border-radius: 16px; padding: 24px; }
+.login h1 { margin: 0 0 4px; font-size: 20px; }
+.login input { width: 100%; padding: 12px; border-radius: 10px; border: 1px solid var(--line); background: var(--bg); font-size: 20px; letter-spacing: .2em; text-align: center; margin: 14px 0; }
+.err { color: var(--red); font-size: 14px; min-height: 20px; }
+#toast { position: fixed; left: 50%; bottom: 20px; transform: translateX(-50%); background: var(--text); color: var(--bg); padding: 10px 16px; border-radius: 10px; font-size: 14px; display: none; z-index: 30; }
+@media (max-width: 760px) {
+  thead { display: none; }
+  table, tbody, tr, td { display: block; width: 100%; }
+  tr.row { border-bottom: 1px solid var(--line); padding: 8px 0; }
+  td { border: 0; padding: 3px 12px; }
+  .upd { max-width: none; }
+}
+</style>
+</head>
+<body>
+<div id="app"></div>
+<div id="shade" onclick="closeDrawer()"></div>
+<aside id="drawer" aria-label="Ticket details"></aside>
+<div id="toast"></div>
+<script>
+// Rewind Repair — ticket view for Hemmersbach. Read-only, plus "ask the technician for an update".
+var RELAY = 'https://script.google.com/macros/s/AKfycbwBvMfaJCj-UDoE-Oa9jEcIYxy4XIT2v9hFHJ-kqkEHOs8afDBxL9KZiufacb1gVsATlQ/exec';
+// Served from nordkp.com/hem (the app's files) or from the Worker itself: the data always comes from the Worker
+var API = (/workers\.dev$/.test(location.hostname) ? location.origin : 'https://rewind-api.jiho-yun.workers.dev') + '/hem';
+var S = { pin: '', name: '', at: null, tickets: [], filter: 'open', q: '', tech: '', open: null };
+function $(s) { return document.querySelector(s); }
+function esc(s) { return String(s == null ? '' : s).replace(/[&<>"']/g, function (c) { return { '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]; }); }
+function store(k, v) { try { if (v === undefined) return localStorage.getItem(k); if (v === null) localStorage.removeItem(k); else localStorage.setItem(k, v); } catch (e) { return null; } }
+function toast(t) { var el = $('#toast'); el.textContent = t; el.style.display = 'block'; clearTimeout(toast.t); toast.t = setTimeout(function () { el.style.display = 'none'; }, 3500); }
+function dt(iso) { var d = new Date(iso); return isNaN(d) ? String(iso || '') : d.toLocaleString([], { month: 'short', day: 'numeric', hour: 'numeric', minute: '2-digit' }); }
+function ago(iso) { var t = Date.parse(iso); if (isNaN(t)) return ''; var m = Math.round((Date.now() - t) / 60000);
+  return m < 1 ? 'just now' : m < 60 ? m + ' min ago' : m < 1440 ? Math.round(m / 60) + ' h ago' : Math.round(m / 1440) + ' d ago'; }
+function md(iso) { var m = String(iso || '').match(/^(\d{4})-(\d{2})-(\d{2})/); return m ? (+m[2]) + '/' + (+m[3]) : ''; }
+function day(off) { var d = new Date(Date.now() + off * 864e5); return d.getFullYear() + '-' + ('0' + (d.getMonth() + 1)).slice(-2) + '-' + ('0' + d.getDate()).slice(-2); }
+function techName(t) { return t && t.tech ? t.tech.name : ''; }
 
+async function post(url, body) {
+  var r = await fetch(url, { method: 'POST', body: JSON.stringify(body) });
+  return r.json();
+}
+async function load(quiet) {
+  var j = null;
+  try { j = await post(API, { pin: S.pin }); } catch (e) { j = null; }
+  // the copy is old or the fast server didn't answer: ask Rewind's main server directly
+  if (!j || (!j.ok && !j.auth) || (j.ok && j.at && Date.now() - Date.parse(j.at) > 15 * 60e3)) {
+    try { var r = await post(RELAY, { action: 'hem', op: 'list', pin: S.pin }); if (r.ok || r.auth) j = r; } catch (e) {}
+  }
+  if (!j) { if (!quiet) toast('Could not reach the server'); return false; }
+  if (!j.ok) { if (j.auth) { signOut(); $('#err') && ($('#err').textContent = j.error || 'Wrong code'); } else toast(j.error || 'Something went wrong'); return false; }
+  S.name = j.name; S.at = j.at; S.tickets = j.tickets || [];
+  return true;
+}
+function signOut() { store('rw_hem_pin', null); S.pin = ''; closeDrawer(); renderLogin(); }
+
+function renderLogin() {
+  $('#app').innerHTML = '<div class="login"><h1>Rewind Repair</h1><div class="meta">Ticket view for Hemmersbach</div>' +
+    '<input id="pin" inputmode="numeric" autocomplete="one-time-code" maxlength="8" placeholder="Your code" onkeydown="if(event.key===\'Enter\')signIn()">' +
+    '<button class="btn primary" style="width:100%" id="go" onclick="signIn()">Sign in</button><div class="err" id="err" style="margin-top:10px"></div></div>';
+  $('#pin').focus();
+}
+async function signIn() {
+  var pin = $('#pin').value.trim(); if (!pin) return;
+  $('#go').disabled = true; $('#go').textContent = 'Signing in…';
+  S.pin = pin;
+  if (await load()) { store('rw_hem_pin', pin); renderMain(); } else { $('#go').disabled = false; $('#go').textContent = 'Sign in'; }
+}
+
+// ── list ──
+function state(t) {
+  if (t.closed) return { k: 'closed', html: '<span class="tag grey">Closed ' + md(t.closed.at) + '</span> <span class="sub">' + esc(t.closed.result) + '</span>' };
+  if (t.hold) return { k: 'hold', html: '<span class="tag blue">On hold until ' + md(t.hold.until) + '</span><div class="sub">' + esc(t.hold.reason) + '</div>' };
+  if (t.appt && t.appt.date) {
+    var k = t.appt.date === day(0) ? 'today' : t.appt.date === day(1) ? 'tomorrow' : t.appt.date < day(0) ? 'past' : 'later';
+    return { k: k, html: '<span class="tag ' + (k === 'today' ? 'green' : k === 'past' ? 'grey' : 'green') + '">' + (k === 'today' ? 'Today' : k === 'tomorrow' ? 'Tomorrow' : 'Scheduled ' + md(t.appt.date)) + '</span> <span class="sub">' + esc(t.appt.time) + '</span>' };
+  }
+  return { k: 'none', html: '<span class="tag grey">Not scheduled yet</span>' };
+}
+var FILTERS = [
+  ['open', 'Open', function (t) { return !t.closed; }],
+  ['today', 'Scheduled today', function (t) { return !t.closed && state(t).k === 'today'; }],
+  ['tomorrow', 'Tomorrow', function (t) { return !t.closed && state(t).k === 'tomorrow'; }],
+  ['none', 'Not scheduled', function (t) { return !t.closed && state(t).k === 'none'; }],
+  ['hold', 'On hold', function (t) { return !t.closed && !!t.hold; }],
+  ['rpos', 'RPOS', function (t) { return !t.closed && t.rpos; }],
+  ['closed', 'Closed (14 days)', function (t) { return !!t.closed; }],
+];
+function visible() {
+  var f = FILTERS.find(function (x) { return x[0] === S.filter; })[2], q = S.q.toLowerCase();
+  return S.tickets.filter(function (t) {
+    if (!f(t)) return false;
+    if (S.tech && techName(t) !== S.tech) return false;
+    if (!q) return true;
+    return [t.cni, t.wo, t.company, t.city, t.device, t.customer, techName(t)].join(' ').toLowerCase().indexOf(q) >= 0;
+  }).sort(function (a, b) {
+    if (a.closed || b.closed) return String((b.closed || {}).at || '').localeCompare(String((a.closed || {}).at || ''));
+    if (a.rpos !== b.rpos) return a.rpos ? -1 : 1;
+    return String((a.appt || {}).date || '9999').localeCompare(String((b.appt || {}).date || '9999')) || String(a.assigned).localeCompare(String(b.assigned));
+  });
+}
+function renderMain() {
+  $('#app').innerHTML = '<header><div class="bar"><div class="brand">Rewind Repair<small>Hemmersbach ticket view</small></div><div class="grow"></div>' +
+    '<span class="meta" id="synced"></span><span class="meta">' + esc(S.name) + '</span><button class="btn" onclick="signOut()">Sign out</button></div></header>' +
+    '<main><div class="tools"><input type="search" id="q" placeholder="Search CNI, WO, company, city, technician…" value="' + esc(S.q) + '" oninput="S.q=this.value;renderList()">' +
+    '<select id="tech" onchange="S.tech=this.value;renderList()"></select><button class="btn" onclick="exportCsv()">Export to Excel</button>' +
+    '<button class="btn" onclick="refresh(true)">Refresh</button></div><div class="chips" id="chips"></div><div id="list"></div></main>';
+  renderList();
+}
+function renderList() {
+  var techs = Array.from(new Set(S.tickets.map(techName).filter(Boolean))).sort();
+  var sel = $('#tech'); if (sel) sel.innerHTML = '<option value="">All technicians</option>' + techs.map(function (n) { return '<option' + (n === S.tech ? ' selected' : '') + '>' + esc(n) + '</option>'; }).join('');
+  $('#chips').innerHTML = FILTERS.map(function (f) {
+    var n = S.tickets.filter(f[2]).length;
+    return '<button class="chip' + (S.filter === f[0] ? ' on' : '') + '" onclick="S.filter=\'' + f[0] + '\';renderList()">' + f[1] + '<span class="n">' + n + '</span></button>';
+  }).join('');
+  $('#synced').textContent = S.at ? 'Updated ' + ago(S.at) : '';
+  var rows = visible();
+  if (!rows.length) { $('#list').innerHTML = '<div class="empty">No tickets here.</div>'; return; }
+  $('#list').innerHTML = '<table><thead><tr><th>Ticket</th><th>Customer</th><th>Technician</th><th>Status</th><th>Last update</th></tr></thead><tbody>' +
+    rows.map(function (t) {
+      var lu = t.lastUpdate;
+      return '<tr class="row" onclick="openTicket(\'' + esc(t.cni) + '\')"><td><span class="cni mono">' + esc(t.cni) + '</span>' + (t.rpos ? ' <span class="tag red">RPOS' + (t.rposSla ? ' ' + esc(t.rposSla) : '') + '</span>' : '') +
+        '<div class="sub mono">' + esc(t.wo || '') + '</div></td>' +
+        '<td>' + esc(t.company || '') + '<div class="sub">' + esc([t.city, t.device].filter(Boolean).join(' · ')) + '</div></td>' +
+        '<td>' + esc(techName(t)) + '<div class="sub">' + (t.assigned ? 'Assigned ' + md(t.assigned) : '') + '</div></td>' +
+        '<td>' + state(t).html + '</td>' +
+        '<td class="upd">' + (lu ? esc(lu.text) + '<div class="sub">' + esc(lu.who) + ' · ' + esc(ago(lu.time)) + '</div>' : '<span class="sub">—</span>') + '</td></tr>';
+    }).join('') + '</tbody></table>';
+}
+
+// ── one ticket ──
+function openTicket(cni) {
+  var t = S.tickets.find(function (x) { return String(x.cni) === String(cni); }); if (!t) return;
+  S.open = t.cni;
+  var tech = t.tech || {};
+  var people = (tech.people || []).length ? '<div>People</div><div>' + tech.people.map(esc).join(', ') + '</div>' : '';
+  var mails = (tech.emails || []).map(function (e) { return '<a href="mailto:' + esc(e) + '">' + esc(e) + '</a>'; }).join('<br>');
+  var parts = (t.parts || []).map(function (p) {
+    return '<div style="padding:6px 0;border-top:1px solid var(--line)"><span class="mono">' + esc(p.tracking) + '</span> <span class="sub">' + esc(p.carrier || '') + '</span>' +
+      (p.part ? '<div>' + esc(p.part) + '</div>' : '') + (p.status ? '<div class="sub">' + esc(p.status) + '</div>' : '') + '</div>';
+  }).join('');
+  var tl = (t.timeline || []).map(function (l) { return '<li><div>' + esc(l.text) + '</div><div class="when">' + esc(dt(l.time)) + ' · ' + esc(l.who) + '</div></li>'; }).join('');
+  $('#drawer').innerHTML = '<div class="dhead"><div class="grow"><h2><span class="mono">' + esc(t.cni) + '</span>' + (t.rpos ? ' <span class="tag red">RPOS' + (t.rposSla ? ' ' + esc(t.rposSla) : '') + '</span>' : '') + '</h2>' +
+      '<div class="sub">' + esc([t.wo, t.company, t.city].filter(Boolean).join(' · ')) + '</div></div><button class="btn" onclick="closeDrawer()">Close</button></div>' +
+    '<div class="dbody">' +
+    '<div class="card"><h3>Status</h3><div>' + state(t).html + '</div>' +
+      (t.rposAck ? '<div class="sub" style="margin-top:6px">RPOS ' + (t.rposAck.accepted ? 'accepted' : 'declined') + ' by the technician ' + esc(dt(t.rposAck.at)) + '</div>' : '') +
+      (t.closed && t.closed.returnTracking ? '<div class="sub" style="margin-top:6px">Return tracking: <span class="mono">' + esc(t.closed.returnTracking) + '</span></div>' : '') + '</div>' +
+    '<div class="card"><h3>Technician</h3><div class="kv"><div>Name</div><div><b>' + esc(tech.name || '') + '</b> <span class="sub">' + esc(tech.code || '') + '</span></div>' +
+      (tech.area ? '<div>Area</div><div>' + esc(tech.area) + '</div>' : '') + people +
+      (mails ? '<div>Email</div><div>' + mails + '</div>' : '') + (t.assigned ? '<div>Assigned</div><div>' + esc(dt(t.assigned)) + '</div>' : '') + '</div></div>' +
+    '<div class="card"><h3>Ticket</h3><div class="kv"><div>CNI</div><div class="mono">' + esc(t.cni) + '</div><div>WO / CNE</div><div class="mono">' + esc(t.wo || '—') + '</div>' +
+      '<div>Project</div><div>' + esc(t.project || '—') + '</div><div>Device</div><div>' + esc(t.device || '—') + '</div>' +
+      (t.status ? '<div>Fieldcode</div><div>' + esc(t.status) + '</div>' : '') + '</div></div>' +
+    (parts ? '<div class="card"><h3>Parts</h3>' + parts + '</div>' : '') +
+    (t.closed ? '' : '<div class="card"><h3>Ask the technician for an update</h3><textarea id="ask-note" maxlength="300" placeholder="Optional note, e.g. customer called asking for a time"></textarea>' +
+      '<button class="btn primary" id="ask-btn" style="margin-top:8px" onclick="ask(\'' + esc(t.cni) + '\')">Request update</button>' +
+      '<div class="sub" style="margin-top:6px">The technician and Rewind dispatch are notified. One request per ticket every 2 hours.</div></div>') +
+    '<div class="card"><h3>History</h3>' + (tl ? '<ul class="tl">' + tl + '</ul>' : '<div class="sub">Nothing logged yet.</div>') + '</div>' +
+    '</div>';
+  document.body.classList.add('open');
+}
+function closeDrawer() { document.body.classList.remove('open'); S.open = null; }
+async function ask(cni) {
+  var b = $('#ask-btn'); b.disabled = true; b.textContent = 'Sending…';
+  try {
+    var r = await post(RELAY, { action: 'hem', op: 'ask', pin: S.pin, cni: cni, note: $('#ask-note').value });
+    if (!r.ok) throw new Error(r.error || 'Could not send');
+    toast('Update requested — the technician has been notified');
+    var t = S.tickets.find(function (x) { return String(x.cni) === String(cni); });
+    if (t) { t.timeline = [{ time: new Date().toISOString(), who: S.name + ' (HEM)', text: '📣 Update requested by HEM' + ($('#ask-note').value ? ' — ' + $('#ask-note').value : '') }].concat(t.timeline || []); openTicket(cni); }
+  } catch (e) { toast(e.message); b.disabled = false; b.textContent = 'Request update'; }
+}
+function exportCsv() {
+  var rows = [['CNI', 'WO / CNE', 'Company', 'City', 'Device', 'Technician', 'Assigned', 'Status', 'Scheduled', 'Hold until', 'Hold reason', 'Last update', 'Last update by', 'Last update time']];
+  visible().forEach(function (t) {
+    var lu = t.lastUpdate || {};
+    rows.push([t.cni, t.wo, t.company, t.city, t.device, techName(t), t.assigned, t.closed ? 'Closed: ' + t.closed.result : state(t).k,
+      t.appt ? (t.appt.date + ' ' + (t.appt.time || '')).trim() : '', t.hold ? t.hold.until : '', t.hold ? t.hold.reason : '', lu.text || '', lu.who || '', lu.time || '']);
+  });
+  var csv = rows.map(function (r) { return r.map(function (v) { v = String(v == null ? '' : v); return /[",\n]/.test(v) ? '"' + v.replace(/"/g, '""') + '"' : v; }).join(','); }).join('\r\n');
+  var a = document.createElement('a');
+  a.href = URL.createObjectURL(new Blob(['﻿' + csv], { type: 'text/csv' }));
+  a.download = 'rewind-tickets-' + day(0) + '.csv'; a.click();
+}
+async function refresh(loud) {
+  if (!S.pin) return;
+  if (await load(!loud)) { renderList(); if (S.open) openTicket(S.open); if (loud) toast('Up to date'); }
+}
+document.addEventListener('keydown', function (e) { if (e.key === 'Escape') closeDrawer(); });
+setInterval(function () { if (!document.hidden) refresh(false); }, 120000);
+(async function () {
+  var fromLink = decodeURIComponent(location.hash.slice(1));                 // from the tech app: …/hem#123456
+  if (/^\d{4,8}$/.test(fromLink)) { store('rw_hem_pin', fromLink); history.replaceState(null, '', location.pathname); }
+  S.pin = store('rw_hem_pin') || '';
+  if (S.pin && await load(true)) renderMain(); else renderLogin();
+})();
+</script>
+</body>
+</html>
