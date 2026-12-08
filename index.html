@@ -262,7 +262,7 @@
 const API = 'https://script.google.com/macros/s/AKfycbwBvMfaJCj-UDoE-Oa9jEcIYxy4XIT2v9hFHJ-kqkEHOs8afDBxL9KZiufacb1gVsATlQ/exec';
 const MAPS_KEY = 'AIzaSyBvtDmQkxaYjYffIyJYYH7I0waSvuKF3Eg';
 const AUTO_REFRESH_MIN = 5;
-const APP_VERSION = '3.78';
+const APP_VERSION = '3.79';
 const VAPID_PUBLIC = 'BP2C2HFEMyUFpKCzr7F5zXXF8RI12OnaS-eZohOoQmsoIXI3K9mclMpeti1Ey6-SpcI04Lp-SSR6rOHt0be9Q3E';   // phone notifications (the private half lives in the rewind-push worker)
 
 // ── Small helpers ─────────────────────────────────────────────────────────
@@ -900,6 +900,9 @@ function egg(t) {
   return e ? '<span class="egg" title="' + e[1] + '">' + e[0] + '</span>' : '';
 }
 // Tracking number with the last 4 digits large: what the tech reads off the box at FedEx
+// Does the old part go back (from Fieldcode's part type)?
+const retChip = r => r === 'YES' ? '<span class="chip amber">↩ RETURN: YES</span>' : r === 'NO' ? '<span class="chip">RETURN: NO</span>'
+  : '';
 const trackHtml = t => esc(t.slice(0, -4)) + '<b>' + esc(t.slice(-4)) + '</b>' + egg(t);
 function partsBox(j, info) {
   const list = j.parts || [];
@@ -907,6 +910,7 @@ function partsBox(j, info) {
   return '<div id="pbox">' + list.map(p => '<div class="partbox"><div class="lbl">📦 Part to bring' + (list.length > 1 ? ' · ' + (list.indexOf(p) + 1) + ' of ' + list.length : '') + '</div>' +
     '<div class="trk">' + trackHtml(p.tracking) + '</div>' +
     (p.part ? '<div class="pn">' + esc(p.part) + '</div>' : '<div class="small">Part not named in the note — check the dispatch email below</div>') +
+    (p.ret ? '<div style="margin-top:6px">' + retChip(p.ret) + '</div>' : '') +
     partStatusLine(info ? info[p.tracking] : undefined) + '</div>').join('') + '</div>';
 }
 // FedEx status (where it is, pickup countdown) + what Fieldcode says
@@ -1673,6 +1677,7 @@ function renderParts() {
         '<div class="small" style="margin-top:2px">' + partStatus(p) + '</div>' +
         '<div class="small" style="margin-top:2px">CNI ' + esc(p.cni) + (p.company ? ' · ' + esc(p.company) : '') + (admin ? ' · <b>' + esc(p.tech) + '</b>' : '') + '</div>' +
         (name ? '<div style="font-weight:600;font-size:14px;margin-top:2px">' + esc(name) + '</div>' : '') +
+        (p.ret ? '<div style="margin-top:4px">' + retChip(p.ret) + '</div>' : '') +
         (done(p) ? '<div class="small" style="margin-top:4px;color:var(--green)">Picked up ✅</div>'
           : f && f.returned ? '<div class="small" style="margin-top:4px;color:var(--red)">↩ Went back to the shipper — no pickup</div>' : '') +
       '</div>' +

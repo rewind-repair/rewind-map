@@ -2,6 +2,7 @@ Example photos for the training guide. Save them here with these names (JPG, abo
   serial-label.jpg   serial number label, sharp and readable
   before.jpg         whole computer before the repair
   after.jpg          whole computer after the repair, powered on and working
+  lenovo-slip.jpg    Lenovo packing slip showing the return instruction
   return-box.jpg     return tracking label on the return box
   branding.jpg       branding screen with serial + product number filled in
 Missing photos show as a grey "Example photo coming" box.

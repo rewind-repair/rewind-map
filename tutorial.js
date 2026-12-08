@@ -10,15 +10,20 @@ const TUTORIAL = {
       cards: [
         { h: 'Who we are, and who you represent',
           text: `<p>Rewind Repair does onsite warranty repairs for <b>HP and Lenovo</b> devices on behalf of <b>Hemmersbach</b>, the service partner the manufacturers use.</p>
+                 <p><b>This guide covers HP and Lenovo work.</b> We also cover other projects, such as TV repair and saunas. Most of this applies there too, but details may vary. We'll brief you on those separately.</p>
                  <p>With customers, introduce yourself as <b>Rewind Repair, on behalf of Hemmersbach</b>: <i>"Hi, this is Alex with Rewind Repair, calling on behalf of Hemmersbach about your HP repair."</i></p>` },
         { h: 'The ticket is yours',
           text: `<p>Once a ticket is assigned to you, you own it from first call to closure: contacting the customer, scheduling, the visit and the closure form.</p>
-                 <p>Every ticket has a <b>CNI</b> (a 7-digit number, shown in green next to the company name). It's how everyone refers to the ticket. Always use the CNI when you talk to us about a job.</p>` },
-        { h: 'You\'ll train with a trainer first',
-          text: `<p>Your first jobs are with a trainer. Use the app the whole time: it's where your tickets, parts, scheduling, contact log and closures live.</p>
+                 <p>Every ticket has a <b>CNI</b> (a 7-digit number, shown in green next to the company name). It's how we refer to the ticket: always use the CNI when you talk to us about a job.</p>
+                 <p>HP and Lenovo use a different number: the <b>CNE</b>, also called the <b>WO number</b>. Give them that one when you call HP or Lenovo support. Both are on the ticket.</p>` },
+        { h: 'Use the app for everything',
+          text: `<p>Some of your first jobs may be with a trainer. Either way, use the app the whole time: it's where your tickets, parts, scheduling, contact log and closures live.</p>
                  <p>You can reopen this guide any time with the 📘 button at the top.</p>` },
       ],
       quiz: [
+        { q: 'You\'re on the phone with Lenovo support about a ticket. Which number do you give them?',
+          options: ['The CNI', 'The CNE / WO number', 'Your phone number', 'The serial number only'],
+          answer: 1, why: 'HP and Lenovo know the ticket by its CNE (WO number). The CNI is ours.' },
         { q: 'A customer asks who you work for. What do you say?',
           options: ['HP', 'Rewind Repair, on behalf of Hemmersbach', 'Hemmersbach only', 'An independent contractor'],
           answer: 1, why: 'Always Rewind Repair, on behalf of Hemmersbach.' },
@@ -37,7 +42,7 @@ const TUTORIAL = {
           text: `<p>Call from the app's <b>📞 Call</b> button. When you come back to the app, it asks how the call went: reached, voicemail, no answer, or text. One tap logs it.</p>
                  <p>No answer still counts. <i>"Called, no answer, left voicemail"</i> is a valid update for the day.</p>` },
         { h: 'Three strikes',
-          text: `<p>After <b>3 days of failed contact attempts</b>, tell us right away with the CNI and number of attempts, so we can pass it on to Hemmersbach.</p>
+          text: `<p>After <b>3 days of failed contact attempts</b>, the app tells us automatically and we pass it on to Hemmersbach. You don't need to send it separately, but it only works if <b>every attempt is logged</b>.</p>
                  <p>Customer emails go to you as a notification. Answer from the ticket when a reply is needed.</p>` },
         { h: 'Putting a ticket on hold',
           text: `<p>If the customer can't be seen for a while (out of town, on leave, site closed), open the ticket's <b>⋯</b> menu and choose <b>⏸ Put on hold</b>. Pick the end date and give the reason.</p>
@@ -75,13 +80,13 @@ const TUTORIAL = {
           text: `<p>RPOS tickets are <b>retail point-of-sale</b> systems: registers and checkout machines a store can't run without. They're urgent and come with either an <b>SBD</b> (same business day, 4-hour) or an <b>NBD</b> (next business day) SLA.</p>
                  <p>They show in red at the top of Today.</p>` },
         { h: 'Confirm or reject right away',
-          text: `<p>When an RPOS ticket is assigned to you, the app shows a pop-up. <b>Confirm</b> if you can make it within the SLA, or <b>Reject</b> with the reason so we can reassign it fast. We'll often call you about them too, so pick up.</p>
+          text: `<p>When an RPOS ticket is assigned to you, the app shows a pop-up. If you can, <b>make room for it</b> and <b>Confirm</b>. If you really can't make it within the SLA, <b>Reject</b> right away with the reason, so we can reassign it fast. We'll often call you about them too, so pick up.</p>
                  <p>RPOS pays extra on top of the ticket rate: <b>SBD +$20</b>, <b>NBD +$10</b>.</p>` },
       ],
       quiz: [
         { q: 'An RPOS SBD ticket pops up while you\'re booked all afternoon. What do you do?',
-          options: ['Ignore the pop-up until tonight', 'Confirm and fit it in tomorrow', 'Reject it right away and say why', 'Close the app'],
-          answer: 2, why: 'A quick reject with the reason lets us reassign it within the SLA.' },
+          options: ['Ignore the pop-up until tonight', 'Confirm and fit it in tomorrow', 'Make room for it today if you can; if not, reject right away and say why', 'Close the app'],
+          answer: 2, why: 'RPOS comes first: move things around if you can. If you can\'t make the SLA, a quick reject lets us reassign it.' },
       ],
     },
     {
@@ -93,13 +98,32 @@ const TUTORIAL = {
                  <li><b>UPS and DHL</b> parts usually go straight to the customer's site.</li></ul>
                  <p>Check the part is there (or picked up) before you head to the customer.</p>` },
         { h: 'Extending a FedEx hold',
-          text: `<p>If you can't make it before the last pickup day, a <b>FedEx Office</b> (the print &amp; ship stores) can extend the hold. Call or stop in and ask them to extend the hold on the tracking number.</p>
+          text: `<p>If you can't make it before the last pickup day, a <b>FedEx Office</b> (the print &amp; ship stores) can extend the hold by <b>another 5 business days</b>. <b>Call</b> the store, press <b>option 8</b> to reach the staff, and ask them to extend the hold on the tracking number. Then tap <b>Extended?</b> on the part in the app.</p>
                  <p><b>FedEx Ship Centers can't extend a hold.</b> For a Ship Center, pick it up before the deadline, or tell us right away so the part isn't sent back.</p>` },
+        { h: 'Which parts go back',
+          text: `<ul><li><b>HP</b>: return <b>all</b> parts, used or unused, except SSDs under a <b>"Keep Your Drive"</b> warranty.</li>
+                 <li><b>Lenovo</b>: return the <b>high-value parts</b> (system boards, screens and similar). Each Lenovo part comes with a <b>packing slip</b> that says whether it goes back, and the app shows it on Lenovo parts: <b>↩ RETURN: YES</b> or <b>RETURN: NO</b>.</li></ul>
+                 <p>HP parts have no tag in the app: they all go back, used or not.</p>
+                 <p>When in doubt, return it.</p>`,
+          photo: { src: 'tutorial/lenovo-slip.jpg', caption: 'Lenovo packing slip: the return instruction is on it' } },
         { h: 'Returning the old part',
-          text: `<p>Pack the defective part in the box the new one came in, with the return label from the box. <b>Take a photo of the return tracking label</b>, drop it off, and enter the <b>return tracking number</b> in the closure form.</p>`,
+          text: `<p>Pack the defective part in the box the new one came in, with the return label from the box. <b>Take a photo of the return tracking label</b>, drop it off, and enter the <b>return tracking number</b> in the closure form.</p>
+                 <p><b>No return label in the box?</b> Contact Rewind right away and we'll get you a replacement label.</p>`,
           photo: { src: 'tutorial/return-box.jpg', caption: 'Return tracking label on the box (take this photo for the closure)' } },
+        { h: 'Keep proof of every return',
+          text: `<p>If a part that should go back can't be shown as returned, <b>the cost of the part is your responsibility</b>.</p>
+                 <p>So keep the drop-off receipt, and add it (or a photo of it) to the closure in the app along with the return label photo. That's your proof.</p>` },
       ],
       quiz: [
+        { q: 'You replaced a Lenovo heatsink. The part in the app says RETURN: NO. What do you do with the old one?',
+          options: ['Return it anyway, always', 'Nothing to return: follow the slip and the app', 'Keep it as a spare', 'Ask the customer'],
+          answer: 1, why: 'Lenovo marks which parts go back on the packing slip and the ticket. High-value parts (boards, screens) go back.' },
+        { q: 'The part box has no return label. What do you do?',
+          options: ['Keep the old part', 'Ship it back on your own account', 'Contact Rewind for a replacement label', 'Throw it away'],
+          answer: 2, why: 'We can provide a replacement return label.' },
+        { q: 'What happens if a part that should be returned has no proof of return?',
+          options: ['Nothing', 'The part cost is the tech\'s responsibility', 'HP sends a reminder', 'The ticket is reopened'],
+          answer: 1, why: 'Keep the drop-off receipt and the return label photo in the closure. That\'s your proof.' },
         { q: 'Your part\'s last pickup day is tomorrow and you can\'t make it. It\'s at a FedEx Ship Center. What do you do?',
           options: ['Call the Ship Center to extend it', 'Tell Rewind right away', 'Let it go back and order another', 'Nothing'],
           answer: 1, why: 'Ship Centers can\'t extend holds, only FedEx Office can. Tell us so the part isn\'t returned.' },
@@ -177,11 +201,12 @@ const TUTORIAL = {
     'I understand I represent Rewind Repair, on behalf of Hemmersbach, with customers.',
     'I understand I need to contact users to schedule, and keep Rewind updated in the app.',
     'I understand every open ticket needs an update every day: scheduled, on hold with a reason, or a contact attempt logged.',
-    'I understand I must tell Rewind after 3 days of failed contact attempts.',
-    'I understand RPOS tickets must be confirmed or rejected right away.',
+    'I understand I need to log every contact attempt, so 3 days of failed attempts are reported automatically.',
+    'I understand I should make room for RPOS tickets when I can, and confirm or reject them right away.',
     'I understand I need to make the branding drives (one for HP, one for Lenovo) and brand every replaced system board.',
     'I understand I need to take photos of the serial label, the whole computer before and after the repair, the return tracking label, and the branding when applicable.',
-    'I understand FedEx holds can be extended at a FedEx Office, but not at a FedEx Ship Center.',
+    'I understand a FedEx Office hold can be extended 5 business days by calling (option 8), but a FedEx Ship Center hold can\'t.',
+    'I understand HP wants all parts returned (except Keep Your Drive SSDs), Lenovo wants the parts marked for return, and I keep proof of every return, or the part cost is mine.',
     'I understand I submit the closure the same day, with clear work notes and the return tracking number.',
   ],
 };
