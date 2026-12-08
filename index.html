@@ -260,7 +260,7 @@
 const API = 'https://script.google.com/macros/s/AKfycbwBvMfaJCj-UDoE-Oa9jEcIYxy4XIT2v9hFHJ-kqkEHOs8afDBxL9KZiufacb1gVsATlQ/exec';
 const MAPS_KEY = 'AIzaSyBvtDmQkxaYjYffIyJYYH7I0waSvuKF3Eg';
 const AUTO_REFRESH_MIN = 5;
-const APP_VERSION = '3.74';
+const APP_VERSION = '3.75';
 const VAPID_PUBLIC = 'BP2C2HFEMyUFpKCzr7F5zXXF8RI12OnaS-eZohOoQmsoIXI3K9mclMpeti1Ey6-SpcI04Lp-SSR6rOHt0be9Q3E';   // phone notifications (the private half lives in the rewind-push worker)
 
 // ── Small helpers ─────────────────────────────────────────────────────────
@@ -1204,8 +1204,9 @@ function detailsHtml(d) {
       (allPicked ? '<div class="act" style="display:block;margin-top:8px;color:var(--green)">Picked up ✅</div>'
         : '<a class="act" style="display:block;margin-top:8px" target="_blank" rel="noopener" href="https://www.google.com/maps/dir/?api=1&destination=' + encodeURIComponent(f.query) + '">▶ Navigate to pickup</a>') + '</div>';
   }).join('') + '</div>';
-  if (d.updates && d.updates.length) h += '<div class="sec"><h3>Teams</h3><div class="card feed">' + d.updates.map(u =>
-    '<div class="item ' + (u.role === 'HEM' ? 'hem' : '') + '"><div class="h">' + esc(u.who) + ' · ' + esc(u.time) + (u.role === 'HEM' ? ' · HEM' : '') + '</div><div class="pre">' + esc(u.text) + '</div></div>').join('') + '</div></div>';
+  if (d.updates && d.updates.length) h += '<div class="sec"><h3>Teams</h3><div class="card feed">' + d.updates.map(u => u.listed
+    ? '<div class="item" style="opacity:.7"><div class="small">📋 Listed without a comment · ' + esc(u.text) + '</div></div>'
+    : '<div class="item ' + (u.role === 'HEM' ? 'hem' : '') + '"><div class="h">' + esc(u.who) + ' · ' + esc(teamsTime(u.time)) + (u.role === 'HEM' ? ' · HEM' : '') + '</div><div class="pre">' + esc(u.text) + '</div></div>').join('') + '</div></div>';
   if (d.closures && d.closures.length) h += '<div class="sec"><h3>Closure forms</h3>' + d.closures.map(c =>
     '<div class="card">' + kv({ Submitted: c.submitted, Visit: c.visit, Successful: c.successful, Reason: c.failReason, Tech: c.tech, 'Return tracking': c.tracking, Work: c.work }) + '</div>').join('') + '</div>';
   if (d.fieldcode) h += '<div class="sec"><h3>Fieldcode</h3><div class="card">' + kv(d.fieldcode, ['Imported', 'Fieldcode Id']) + '</div></div>';
@@ -2075,6 +2076,11 @@ let meTab = store.get('rw_me_tab', 'pay');
 // ── Closed: the tech's own closure log ──
 let closedDays = 60, closedQ = '';
 // ── My stats: closures over time, fix rate, revisits, and how the open list stands ──
+// "Dec 3, 4:17 PM" from the stored ISO time
+function teamsTime(t) {
+  const d = new Date(t);
+  return isNaN(d) ? String(t || '') : d.toLocaleString('en-US', { month: 'short', day: 'numeric', hour: 'numeric', minute: '2-digit' });
+}
 async function renderStats(el) {
   if (session.user.admin && techFilter === 'ALL') { el.innerHTML = '<div class="empty">Pick a tech at the top to see their stats</div>'; return; }
   el.innerHTML = '<div class="empty"><span class="spin"></span> Adding up your work…</div>';
