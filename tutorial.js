@@ -270,7 +270,11 @@ function tutProgress() { return store.get(tutKey(), { step: 0, answers: {}, chec
 // Called from start(): load the status, then open the guide (first time) or show unseen update cards
 async function checkTutorial() {
   if (!session || session.user.trainee || (session.user.admin && (!session.user.tech || session.user.tech === 'ADMIN'))) return;
+  const settled = store.get(tutKey() + '_settled', null);
+  if (settled && TUTORIAL_UPDATES.every(u => store.get('rw_tut_seen_' + u.id, false))) { tutState = settled; renderTutBar(); return; }
   try { tutState = (await api('tutorialget')).tutorial; } catch (e) { return; }
+  if (tutState && (tutState.done || tutState.grandfathered)) store.set(tutKey() + '_settled', { done: tutState.done, grandfathered: tutState.grandfathered, seen: tutState.seen || [] });
+  (tutState.seen || []).forEach(id => store.set('rw_tut_seen_' + id, true));
   renderTutBar();
   if (tutNeeded()) {
     if (!store.get(tutKey() + '_opened', false)) { store.set(tutKey() + '_opened', true); openTutorial(); }
@@ -343,6 +347,7 @@ async function tutFinish() {
     if (TUTORIAL_UPDATES.length) api('tutorial', { seen: TUTORIAL_UPDATES.map(u => u.id) }).catch(() => {});
     TUTORIAL_UPDATES.forEach(u => store.set('rw_tut_seen_' + u.id, true));
     tutState = Object.assign({}, tutState, { done: new Date().toISOString() });
+    store.set(tutKey() + '_settled', { done: tutState.done, grandfathered: !!tutState.grandfathered, seen: TUTORIAL_UPDATES.map(u => u.id) });
     closeTutorial();
     toast('🎓 Training guide done — thanks! (' + right + '/' + qs.length + ' quick checks right)', 5000);
   } catch (e) { toast(e.message, 5000); b.disabled = false; b.textContent = '🎓 Finish'; }
@@ -392,6 +397,8 @@ async function renderTraining() {
     const row = x => '<div class="card"><div class="row between"><span class="co">' + esc(x.name) + ' <span class="chip">' + esc(x.tech || '') + '</span></span>' +
       (x.done ? '<span class="chip green">🎓 ' + esc(nice(String(x.done).slice(0, 10))) + '</span>' : x.grandfathered ? '<span class="chip">Grandfathered</span>' : x.active ? '<span class="chip amber">Not finished</span>' : '<span class="chip">Never logged in</span>') + '</div>' +
       missedHtml(x) +
+      (x.app ? '<div class="small" style="margin-top:4px">App v' + esc(x.app.split('|')[0]) + ' · last used ' + esc(nice(x.app.split('|')[1].slice(0, 10))) + ' ' + esc(new Date(x.app.split('|')[1]).toLocaleTimeString([], { hour: 'numeric', minute: '2-digit' })) +
+        (x.app.split('|')[0] !== APP_VERSION ? ' <span class="chip amber">old version</span>' : '') + '</div>' : '') +
       '<div class="small" style="margin-top:4px">Update cards seen: ' + x.seen + ' of ' + TUTORIAL_UPDATES.length + '</div></div>';
     // most-missed questions across everyone who finished
     const count = {}, took = d.users.filter(x => x.done && x.missed !== null).length;

@@ -262,7 +262,7 @@
 const API = 'https://script.google.com/macros/s/AKfycbwBvMfaJCj-UDoE-Oa9jEcIYxy4XIT2v9hFHJ-kqkEHOs8afDBxL9KZiufacb1gVsATlQ/exec';
 const MAPS_KEY = 'AIzaSyBvtDmQkxaYjYffIyJYYH7I0waSvuKF3Eg';
 const AUTO_REFRESH_MIN = 5;
-const APP_VERSION = '3.81';
+const APP_VERSION = '3.83';
 const VAPID_PUBLIC = 'BP2C2HFEMyUFpKCzr7F5zXXF8RI12OnaS-eZohOoQmsoIXI3K9mclMpeti1Ey6-SpcI04Lp-SSR6rOHt0be9Q3E';   // phone notifications (the private half lives in the rewind-push worker)
 
 // ── Small helpers ─────────────────────────────────────────────────────────
@@ -314,7 +314,7 @@ const navUrl = j => j.lat ? 'https://www.google.com/maps/dir/?api=1&destination=
 let session = store.get('rw_session', null);   // { pin, user, techs }
 async function api(op, extra) {
   let res, j;
-  const body = JSON.stringify(Object.assign({ action: 'app', op }, extra || {}, { pin: session && session.pin }));
+  const body = JSON.stringify(Object.assign({ action: 'app', op }, extra || {}, { pin: session && session.pin, v: APP_VERSION }));
   for (let attempt = 0; attempt < 3; attempt++) {
     try {
       res = await fetch(API, { method: 'POST', body });
@@ -424,7 +424,7 @@ async function refresh(loud) {
       lastNotifPoll = Date.now();
       fastApi('notifs').then(n => { notifs = n.notifs; setUnread(n.unread); }).catch(() => {});
     }
-    if (session.user.admin && (!rqData || Date.now() - (rqData.loaded || 0) > 120e3)) loadRq().catch(() => {});
+    if (session.user.admin && (!rqData || Date.now() - (rqData.loaded || 0) > 600e3)) loadRq().catch(() => {});
     flushQueue();
     setUnread(j.unread);
     store.set('rw_jobs_' + session.user.name + '_' + techFilter, { jobs, at: lastAt });
@@ -1442,10 +1442,12 @@ function isHpJob(j) {
 function hpBoardBox(j) {
   if (!isHpJob(j)) return '';
   const mb = (j.parts || []).some(p => MB_RE.test(p.part || p.desc || ''));
-  const cached = store.get('rw_ps_' + (j.serial || j.cni), null);
+  // Saved lookups are kept 3 days; one missing the BID (older lookups) is looked up again
+  let cached = store.get('rw_ps2_' + (j.serial || j.cni), null);
+  if (cached && (!cached.bid || Date.now() - (cached.saved || 0) > 3 * 86400e3)) cached = null;
   if (mb && !cached) setTimeout(() => loadPartSurfer(j.cni), 300);           // motherboard on the way: look it up straight away
   return '<div class="sec"><h3>HP board info <span style="text-transform:none;letter-spacing:0">· PartSurfer' + (mb ? ' · motherboard swap' : '') + '</span></h3>' +
-    '<div id="psbox">' + (cached ? psHtml(cached) : '<button class="act" style="width:100%" onclick="loadPartSurfer(\'' + j.cni + '\')">🧾 Look up SKU / BID / Feature Byte</button>') + '</div></div>';
+    '<div id="psbox">' + (cached ? psHtml(Object.assign({ cni: j.cni }, cached)) : '<button class="act" style="width:100%" onclick="loadPartSurfer(\'' + j.cni + '\')">🧾 Look up SKU / BID / Feature Byte</button>') + '</div></div>';
 }
 // HP sometimes sends the Feature Byte already spaced: keep its groups; otherwise group by 4
 const fbSpaced = fb => { const v = String(fb || '').trim(); return /\s/.test(v) ? v.replace(/\s+/g, ' ') : v.replace(/(.{4})/g, '$1 ').trim(); };
@@ -1459,7 +1461,7 @@ function psHtml(r) {
     psRow('Serial', r.serial, r.serial) + psRow('SKU', r.sku, r.sku) + psRow('BID', r.bid, r.bid) +
     psRow('Feature Byte', fbSpaced(r.featureByte), String(r.featureByte || '').replace(/\s+/g, '')) +
     (r.note ? '<div class="small" style="color:var(--amber)">' + esc(r.note) + '</div>' : '') +
-    '<div class="small" style="margin-top:6px">Copy gives the value without the spaces.</div></div>';
+    '<div class="small" style="margin-top:6px">Copy gives the value without the spaces. ' + (r.cni ? '<a href="#" onclick="loadPartSurfer(\'' + esc(r.cni) + '\');return false">↻ Look up again</a>' : '') + '</div></div>';
 }
 function psCopy(btn) {
   const v = btn.getAttribute('data-v');
@@ -1471,7 +1473,9 @@ async function loadPartSurfer(cni, serial) {
   box.innerHTML = '<div class="empty"><span class="spin"></span> Asking PartSurfer…</div>';
   try {
     const r = await api('partsurfer', { cni, serial: serial || j.serial || '' });
-    store.set('rw_ps_' + (r.serial || cni), r);
+    r.cni = cni; r.saved = Date.now();
+    store.set('rw_ps2_' + (j.serial || cni), r);
+    if (r.serial && r.serial !== j.serial) store.set('rw_ps2_' + r.serial, r);
     if ($('#psbox')) $('#psbox').innerHTML = psHtml(r);
   } catch (e) {
     if (!$('#psbox')) return;
@@ -2304,7 +2308,7 @@ function renderAdmin() {
   // keep the "Dispatch · N" count fresh (the Dispatch tab loads its own list)
   if (adminTab !== 'fc' && (!fcData || Date.now() - (fcData.loaded || 0) > 120e3)) api('fclist').then(d => {
     d.loaded = Date.now(); fcData = d; const t = $('#admin-tabs'); if (t) t.outerHTML = adminTabsHtml(); }).catch(() => {});
-  if (adminTab !== 'replies' && (!rqData || Date.now() - (rqData.loaded || 0) > 120e3)) loadRq().then(() => { const t = $('#admin-tabs'); if (t) t.outerHTML = adminTabsHtml(); }).catch(() => {});
+  if (adminTab !== 'replies' && (!rqData || Date.now() - (rqData.loaded || 0) > 600e3)) loadRq().then(() => { const t = $('#admin-tabs'); if (t) t.outerHTML = adminTabsHtml(); }).catch(() => {});
   const r = { metros: renderMetros, replies: renderRq, dash: renderDash, board: renderBoard, inbox: renderInbox, fc: renderFc, watch: renderWatch, hem: renderHem, search: renderSearch, pay: renderPay, score: renderScores, exp: renderExpenses, train: renderTraining }[adminTab] || renderDash;
   r();
 }

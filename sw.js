@@ -1,5 +1,5 @@
 // Rewind Jobs — keeps the app shell available offline. Job data is cached by the page itself.
-const CACHE = 'rewind-jobs-v3.81';
+const CACHE = 'rewind-jobs-v3.83';
 const SHELL = ['./', './index.html', './manifest.webmanifest', './icon-192.png', './icon-512.png', './tutorial.js',
   './fonts/ibm-plex-sans-latin-400-normal.woff2', './fonts/ibm-plex-sans-latin-500-normal.woff2', './fonts/ibm-plex-sans-latin-600-normal.woff2',
   './fonts/ibm-plex-sans-latin-700-normal.woff2', './fonts/ibm-plex-mono-latin-400-normal.woff2', './fonts/ibm-plex-mono-latin-600-normal.woff2'];
