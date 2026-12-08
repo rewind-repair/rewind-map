@@ -226,6 +226,7 @@
     <div class="who" id="who"></div>
   </div>
   <select id="tech-pick" class="hidden" onchange="pickTech(this.value)"></select>
+  <button class="icon-btn" onclick="openGuide()" title="Training guide">📘</button>
   <button class="icon-btn" onclick="openNotifs()" title="Notifications" style="position:relative">🔔<span id="bell-badge"></span></button>
   <button class="icon-btn" onclick="refresh(true)" title="Refresh">↻</button>
   <button class="icon-btn" onclick="toggleTheme()" title="Light / dark" id="theme-btn">◐</button>
@@ -254,13 +255,14 @@
 
 <div id="toast"></div>
 
+<script src="tutorial.js"></script>
 <script>
 // ── Config ────────────────────────────────────────────────────────────────
 // Nord Claude's relay (Apps Script web app). Codes are checked there, never in this page.
 const API = 'https://script.google.com/macros/s/AKfycbwBvMfaJCj-UDoE-Oa9jEcIYxy4XIT2v9hFHJ-kqkEHOs8afDBxL9KZiufacb1gVsATlQ/exec';
 const MAPS_KEY = 'AIzaSyBvtDmQkxaYjYffIyJYYH7I0waSvuKF3Eg';
 const AUTO_REFRESH_MIN = 5;
-const APP_VERSION = '3.77';
+const APP_VERSION = '3.78';
 const VAPID_PUBLIC = 'BP2C2HFEMyUFpKCzr7F5zXXF8RI12OnaS-eZohOoQmsoIXI3K9mclMpeti1Ey6-SpcI04Lp-SSR6rOHt0be9Q3E';   // phone notifications (the private half lives in the rewind-push worker)
 
 // ── Small helpers ─────────────────────────────────────────────────────────
@@ -333,7 +335,7 @@ async function api(op, extra) {
 const CF_API = 'https://rewind-api.jiho-yun.workers.dev';
 const CF_MAX_AGE = 6 * 60e3;
 const READ_OPS = new Set(['login', 'jobs', 'parts', 'notifs', 'details', 'detailsall', 'schema', 'pay', 'closed', 'dashboard',
-  'search', 'scorecards', 'inbox', 'fclist', 'fcticket', 'fccard', 'replyqueue', 'mileagelist', 'metros', 'receipts', 'partswatch']);
+  'search', 'scorecards', 'inbox', 'tutorialget', 'tutorialstatus', 'fclist', 'fcticket', 'fccard', 'replyqueue', 'mileagelist', 'metros', 'receipts', 'partswatch']);
 let cfSkipUntil = 0, lastNotifPoll = 0;
 async function fastApi(op, extra) {
   if (session && session.pin && Date.now() > cfSkipUntil) {
@@ -398,6 +400,7 @@ function start() {
   document.body.classList.toggle('trainee', !!u.trainee);
   $('#nav-admin').classList.toggle('hidden', !u.admin);
   countQueue().then(flushQueue);
+  setTimeout(checkTutorial, 1200);
   const cached = store.get('rw_jobs_' + u.name + '_' + techFilter, null);
   if (cached) { jobs = cached.jobs; lastAt = cached.at; render(); }
   refresh();
@@ -2283,7 +2286,7 @@ let adminTab = store.get('rw_admin_tab', 'dash'), searchQ = '', searchT = null, 
 function adminTabsHtml() {
   const n = fcData ? fcData.tickets.filter(t => t.toDispatch).length : 0;
   const rn = rqData ? rqData.items.length : 0;
-  return '<div class="seg" id="admin-tabs" style="margin:8px 4px 10px">' + [['dash', 'Dashboard'], ['replies', 'Replies' + (rn ? ' · ' + rn : '')], ['fc', 'Dispatch' + (n ? ' · ' + n : '')], ['board', 'Board'], ['metros', 'Metros'], ['inbox', 'Inbox'], ['watch', 'Parts watch'], ['hem', 'HEM'], ['search', 'Search'], ['score', 'Scorecards'], ['pay', 'Pay'], ['exp', 'Expenses']].map(([k, l]) =>
+  return '<div class="seg" id="admin-tabs" style="margin:8px 4px 10px">' + [['dash', 'Dashboard'], ['replies', 'Replies' + (rn ? ' · ' + rn : '')], ['fc', 'Dispatch' + (n ? ' · ' + n : '')], ['board', 'Board'], ['metros', 'Metros'], ['inbox', 'Inbox'], ['watch', 'Parts watch'], ['hem', 'HEM'], ['search', 'Search'], ['score', 'Scorecards'], ['pay', 'Pay'], ['exp', 'Expenses'], ['train', 'Training']].map(([k, l]) =>
     '<button class="' + (adminTab === k ? 'on' : '') + '" onclick="adminTab=\'' + k + '\';store.set(\'rw_admin_tab\',adminTab);renderAdmin()">' + l + '</button>').join('') + '</div>';
 }
 function renderAdmin() {
@@ -2294,7 +2297,7 @@ function renderAdmin() {
   if (adminTab !== 'fc' && (!fcData || Date.now() - (fcData.loaded || 0) > 120e3)) api('fclist').then(d => {
     d.loaded = Date.now(); fcData = d; const t = $('#admin-tabs'); if (t) t.outerHTML = adminTabsHtml(); }).catch(() => {});
   if (adminTab !== 'replies' && (!rqData || Date.now() - (rqData.loaded || 0) > 120e3)) loadRq().then(() => { const t = $('#admin-tabs'); if (t) t.outerHTML = adminTabsHtml(); }).catch(() => {});
-  const r = { metros: renderMetros, replies: renderRq, dash: renderDash, board: renderBoard, inbox: renderInbox, fc: renderFc, watch: renderWatch, hem: renderHem, search: renderSearch, pay: renderPay, score: renderScores, exp: renderExpenses }[adminTab] || renderDash;
+  const r = { metros: renderMetros, replies: renderRq, dash: renderDash, board: renderBoard, inbox: renderInbox, fc: renderFc, watch: renderWatch, hem: renderHem, search: renderSearch, pay: renderPay, score: renderScores, exp: renderExpenses, train: renderTraining }[adminTab] || renderDash;
   r();
 }
 const jobRow = (r, extra) => '<div class="card job" onclick="openJob(\'' + r.cni + '\')"><div class="row between"><span class="co">' + esc(r.company || 'CNI ' + r.cni) + '</span><b>' + esc(r.tech) + '</b></div>' +
