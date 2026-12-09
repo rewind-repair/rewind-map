@@ -262,7 +262,7 @@
 const API = 'https://script.google.com/macros/s/AKfycbwBvMfaJCj-UDoE-Oa9jEcIYxy4XIT2v9hFHJ-kqkEHOs8afDBxL9KZiufacb1gVsATlQ/exec';
 const MAPS_KEY = 'AIzaSyBvtDmQkxaYjYffIyJYYH7I0waSvuKF3Eg';
 const AUTO_REFRESH_MIN = 5;
-const APP_VERSION = '3.84';
+const APP_VERSION = '3.85';
 const VAPID_PUBLIC = 'BP2C2HFEMyUFpKCzr7F5zXXF8RI12OnaS-eZohOoQmsoIXI3K9mclMpeti1Ey6-SpcI04Lp-SSR6rOHt0be9Q3E';   // phone notifications (the private half lives in the rewind-push worker)
 
 // ── Small helpers ─────────────────────────────────────────────────────────
@@ -616,7 +616,7 @@ function ensureMap() {
 }
 // ── Pins: colour = status (or tech in the all-techs view), icon = device type, ring = brand ──
 const KIND = { laptop: '💻', desktop: '🖥️', printer: '🖨️', pos: '🛒', monitor: '🖵', other: '🔧' };
-const STATUS_FILL = { over: '#ff4d4d', today: '#2ee66b', soon: '#3fa9ff', none: '#ffb020' };
+const STATUS_FILL = { over: '#e5484d', today: '#2fbf71', soon: '#3b8beb', none: '#e8a23a' };
 function deviceKind(j) {
   const d = String((j.device || '') + ' ' + (j.project || ''));
   if (/engage|\bRP\d|retail|point of sale|\bpos\b/i.test(d)) return 'pos';
@@ -637,24 +637,63 @@ function statusKey(j) {
   const t = todayISO();
   return j.appt.date < t ? 'over' : j.appt.date === t ? 'today' : 'soon';
 }
-// Teardrop pin as an SVG image: status / tech colour fills the body, white outline so it stands out on
-// the dark map, device icon in a small white disc, tag (brand or tech) on a brand-coloured label
-const BRAND_TAG = { HP: '#0a5bd6', Lenovo: '#d61f1f', other: '#222' };
-function pinIcon(fill, brand, glyph, tag, big, count) {
-  const w = big ? 46 : 40, h = Math.round(w * 1.35);
-  const tw = tag ? tag.length * 6.2 + 8 : 0;
-  const svg = '<svg xmlns="http://www.w3.org/2000/svg" width="' + w + '" height="' + h + '" viewBox="0 0 40 54">' +
-    '<path d="M20 52 C20 52 3 33 3 20 A17 17 0 1 1 37 20 C37 33 20 52 20 52 Z" fill="' + fill + '" stroke="#fff" stroke-width="2.5"/>' +
-    '<circle cx="20" cy="15.5" r="10" fill="#fff"/>' +
-    '<text x="20" y="20.5" font-size="13" text-anchor="middle">' + glyph + '</text>' +
-    (tag ? '<rect x="' + (20 - tw / 2) + '" y="28" width="' + tw + '" height="11" rx="3" fill="' + (BRAND_TAG[brand] || '#222') + '" stroke="#fff" stroke-width="1"/>' +
-      '<text x="20" y="36.5" font-size="8.5" font-weight="700" font-family="Arial,sans-serif" fill="#fff" text-anchor="middle">' + esc(tag) + '</text>' : '') +
-    (count > 1 ? '<circle cx="32" cy="8" r="7.5" fill="#111" stroke="#fff" stroke-width="1.5"/>' +
-      '<text x="32" y="11.3" font-size="' + (count > 9 ? 8 : 9.5) + '" font-weight="700" font-family="Arial,sans-serif" fill="#fff" text-anchor="middle">' + count + '</text>' : '') + '</svg>';
-  return { url: 'data:image/svg+xml;charset=UTF-8,' + encodeURIComponent(svg), scaledSize: new google.maps.Size(w, h), anchor: new google.maps.Point(w / 2, h - 1) };
+// Map pins (style A): slim teardrop, flat colour, white line icon. Brand = small dot (blue HP, red Lenovo).
+// tag (admin view: tech code(s)) sits in a dark label under the icon; count = black bubble; edge = outline colour (FedEx)
+const BRAND_TAG = { HP: '#0a5bd6', Lenovo: '#e2231a', other: '' };
+const PIN_ICON = {
+  laptop: '<path d="M5 6.5h14v8.5H5z" fill="none" stroke="#fff" stroke-width="2.2" stroke-linejoin="round"/><path d="M3 17.5h18" stroke="#fff" stroke-width="2.2" stroke-linecap="round"/>',
+  desktop: '<rect x="4" y="5" width="16" height="10.5" rx="1.5" fill="none" stroke="#fff" stroke-width="2.2"/><path d="M12 15.5v3M8.5 19h7" stroke="#fff" stroke-width="2.2" stroke-linecap="round"/>',
+  monitor: '<rect x="3.5" y="5" width="17" height="11" rx="1.5" fill="none" stroke="#fff" stroke-width="2.2"/><path d="M9 19.5h6" stroke="#fff" stroke-width="2.2" stroke-linecap="round"/>',
+  printer: '<path d="M7 9V4.5h10V9" fill="none" stroke="#fff" stroke-width="2.2" stroke-linejoin="round"/><rect x="4" y="9" width="16" height="7" rx="1.5" fill="none" stroke="#fff" stroke-width="2.2"/><path d="M7.5 14h9v5.5h-9z" fill="none" stroke="#fff" stroke-width="2.2" stroke-linejoin="round"/>',
+  pos: '<rect x="5" y="4" width="14" height="9" rx="1.5" fill="none" stroke="#fff" stroke-width="2.2"/><path d="M4 20h16l-1.5-4.5h-13z" fill="none" stroke="#fff" stroke-width="2.2" stroke-linejoin="round"/>',
+  other: '<path d="M14.5 4.5a4.5 4.5 0 00-5.3 5.9L4.5 15.1a1.8 1.8 0 002.5 2.5l4.7-4.7a4.5 4.5 0 005.9-5.3l-2.7 2.7-2.4-.6-.6-2.4z" fill="none" stroke="#fff" stroke-width="2" stroke-linejoin="round"/>',
+  box: '<path d="M12 3.5l7.5 4v9L12 20.5 4.5 16.5v-9z" fill="none" stroke="#fff" stroke-width="2.2" stroke-linejoin="round"/><path d="M4.5 7.5L12 11.5l7.5-4M12 11.5v9" fill="none" stroke="#fff" stroke-width="2.2" stroke-linejoin="round"/>',
+};
+function pinIcon(fill, brand, kind, tag, big, count, edge) {
+  const sc = big ? 1.15 : 1, tw = tag ? Math.max(16, tag.length * 5.6 + 7) : 0;
+  const W = Math.max(36, tw + 4), w = Math.round(W * sc), h = Math.round(46 * sc), cx = W / 2;
+  const body = 'M' + cx + ' 44c0 0-13-13.2-13-24.5a13 13 0 0126 0C' + (cx + 13) + ' 30.8 ' + cx + ' 44 ' + cx + ' 44z';
+  const svg = '<svg xmlns="http://www.w3.org/2000/svg" width="' + w + '" height="' + h + '" viewBox="0 0 ' + W + ' 46">' +
+    '<ellipse cx="' + cx + '" cy="44" rx="4" ry="1.6" fill="#000" opacity=".35"/>' +
+    '<path d="' + body + '" fill="' + fill + '"' +
+      (edge ? ' stroke="' + edge + '" stroke-width="3"' : ' stroke="rgba(0,0,0,.25)" stroke-width="1"') + '/>' +
+    '<g transform="translate(' + (cx - 9) + ',' + (tag ? 6.5 : 10) + ') scale(.75)">' + (PIN_ICON[kind] || PIN_ICON.other) + '</g>' +
+    (tag ? '<rect x="' + (cx - tw / 2) + '" y="25" width="' + tw + '" height="10.5" rx="5.25" fill="#111" stroke="#fff" stroke-width="1"/>' +
+      '<text x="' + cx + '" y="33" font-size="8" font-weight="700" font-family="Arial,sans-serif" fill="#fff" text-anchor="middle">' + esc(tag) + '</text>' : '') +
+    (BRAND_TAG[brand] && !(count > 1) ? '<circle cx="' + (cx + 10) + '" cy="7.5" r="4.8" fill="' + BRAND_TAG[brand] + '" stroke="#fff" stroke-width="1.6"/>' : '') +
+    (count > 1 ? '<circle cx="' + (cx + 10) + '" cy="7.5" r="7" fill="#111" stroke="#fff" stroke-width="1.5"/>' +
+      '<text x="' + (cx + 10) + '" y="10.8" font-size="' + (count > 9 ? 8 : 9.5) + '" font-weight="700" font-family="Arial,sans-serif" fill="#fff" text-anchor="middle">' + count + '</text>' : '') + '</svg>';
+  return { url: 'data:image/svg+xml;charset=UTF-8,' + encodeURIComponent(svg), scaledSize: new google.maps.Size(w, h), anchor: new google.maps.Point(w / 2, h - 2) };
 }
 function jobPin(j, fill, tag, count) {
-  return pinIcon(j.rpos ? '#ff2d55' : fill, deviceBrand(j), KIND[deviceKind(j)], j.rpos ? 'RPOS' : tag, !!j.rpos, count);
+  return pinIcon(j.rpos ? '#ff2d55' : fill, deviceBrand(j), deviceKind(j), tag, !!j.rpos, count);
+}
+// FedEx pickups: purple pin, outline = how long before the part goes back
+const FEDEX_FILL = '#4d148c';
+const FEDEX_EDGE = { ok: '#2fbf71', soon: '#e8a23a', last: '#e5484d', wait: '#9aa8a0' };
+const fxLeft = p => p.fedex && p.fedex.held && p.fedex.daysLeft != null ? p.fedex.daysLeft : null;
+function fxEdge(list) {
+  const d = list.map(fxLeft).filter(x => x !== null);
+  if (!d.length) return FEDEX_EDGE.wait;                       // not at the store yet
+  const m = Math.min(...d);
+  return m <= 0 ? FEDEX_EDGE.last : m <= 2 ? FEDEX_EDGE.soon : FEDEX_EDGE.ok;
+}
+// still to be picked up from a FedEx location (not delivered to site, not picked up, not returned)
+const fxWaiting = p => p.plat && !p.markedPickedUp && !(p.fedex && (p.fedex.returned || p.fedex.delivered));
+let fxGroups = {};
+function openFedexSite(key) {
+  const list = fxGroups[key] || []; if (!list.length) return;
+  const p0 = list[0], addr = p0.pickup || '';
+  const left = d => d === null ? '<span class="chip">On the way</span>' : d < 0 ? '<span class="chip red">' + (-d) + ' day' + (d === -1 ? '' : 's') + ' past last day</span>'
+    : d === 0 ? '<span class="chip red">Last day today</span>' : '<span class="chip ' + (d <= 2 ? 'amber' : 'green') + '">' + d + ' day' + (d === 1 ? '' : 's') + ' left</span>';
+  sheet('📦 ' + esc(p0.pickupName || 'FedEx pickup'),
+    '<div class="card" style="margin-bottom:10px"><div>' + esc(addr) + '</div>' +
+    '<a class="act primary" style="display:block;text-align:center;margin-top:10px" target="_blank" rel="noopener" href="https://www.google.com/maps/dir/?api=1&destination=' + encodeURIComponent(addr) + '">🧭 Navigate</a></div>' +
+    list.map(p => '<div class="card" style="margin-bottom:8px"><div class="row between"><span class="mono">' + esc(p.tracking) + '</span>' + left(fxLeft(p)) + '</div>' +
+      '<div style="margin-top:4px"><a href="#" onclick="closeSheet();openJob(\'' + esc(p.cni) + '\');return false"><b>' + esc(p.cni) + '</b></a> · ' + esc(p.company || '') +
+      (session.user.admin ? ' <span class="chip">' + esc(p.tech) + '</span>' : '') + '</div>' +
+      (p.fedex && p.fedex.returnBy ? '<div class="small">Pick up by ' + esc(p.fedex.returnBy) + '</div>' : '') +
+      '<div class="small">' + esc(String(p.line || '').replace(p.tracking, '').replace(/^\s*-\s*/, '')) + '</div></div>').join(''));
 }
 // Several jobs at one site: one pin with a count, tapping it lists them all
 let siteGroups = {};
@@ -672,9 +711,9 @@ function mapLegend(m, byTech) {
   box.innerHTML = '<b onclick="const o=!this.parentElement.classList.toggle(\'shut\');store.set(\'rw_legend\',o)">Legend ▾</b><div>' +
     (byTech ? '<span>Colour = tech</span>' : sw(STATUS_FILL.today, 'Today') + sw(STATUS_FILL.soon, 'Upcoming') + sw(STATUS_FILL.over, 'Past date') + sw(STATUS_FILL.none, 'Not scheduled')) +
     sw('#ff2d55', 'RPOS') + '</div><div>' +
-    Object.keys(KIND).map(k => '<span>' + KIND[k] + ' ' + k.replace('pos', 'POS') + '</span>').join('') + '</div><div>' +
-    '<span><i class="tag" style="background:' + BRAND_TAG.HP + '"></i>HP</span><span><i class="tag" style="background:' + BRAND_TAG.Lenovo + '"></i>Lenovo</span>' +
-    '<span><i class="tag" style="background:' + BRAND_TAG.other + '"></i>Other</span></div>';
+    '<span><i style="background:' + BRAND_TAG.HP + ';border-radius:50%"></i>HP</span><span><i style="background:' + BRAND_TAG.Lenovo + ';border-radius:50%"></i>Lenovo</span></div><div>' +
+    '<span><i style="background:' + FEDEX_FILL + ';outline:2px solid ' + FEDEX_EDGE.ok + '"></i>FedEx 3+ days</span><span><i style="background:' + FEDEX_FILL + ';outline:2px solid ' + FEDEX_EDGE.soon + '"></i>1–2 days</span>' +
+    '<span><i style="background:' + FEDEX_FILL + ';outline:2px solid ' + FEDEX_EDGE.last + '"></i>Last day / late</span><span><i style="background:' + FEDEX_FILL + ';outline:2px solid ' + FEDEX_EDGE.wait + '"></i>On the way</span></div>';
   if (!open) box.classList.add('shut');
   m.controls[google.maps.ControlPosition.LEFT_BOTTOM].clear();
   m.controls[google.maps.ControlPosition.LEFT_BOTTOM].push(box);
@@ -699,8 +738,24 @@ function renderMap() {
     const m = new google.maps.Marker({ position: { lat: j.lat, lng: j.lng }, map, zIndex: (j.rpos ? 500 : statusKey(j) === 'today' ? 300 : 100) + list.length,
       title: list.length > 1 ? (j.company || 'Site') + ' · ' + list.length + ' jobs: ' + list.map(x => x.cni).join(', ')
                              : (j.company || j.cni) + ' · ' + j.cni + (j.device ? ' · ' + j.device : ''),
-      icon: jobPin(j, color, byTech ? [...new Set(list.map(x => x.tech))].join('/') : brand === 'other' ? '' : brand === 'Lenovo' ? 'LNV' : 'HP', list.length) });
+      icon: jobPin(j, color, session.user.admin ? [...new Set(list.map(x => x.tech))].join('/') : '', list.length) });
     m.addListener('click', () => openSite(k));
+    markers.push(m); bounds.extend(m.getPosition());
+  });
+  // FedEx pickups (parts load with the map if the Parts tab hasn't been opened)
+  if (parts === null && !renderMap.loadingParts) {
+    renderMap.loadingParts = true;
+    fastApi('parts', { tech: techFilter }).then(r => { parts = r.parts; store.set('rw_parts_' + session.user.name, parts); renderMap.loadingParts = false; renderMap(); })
+      .catch(() => { renderMap.loadingParts = false; });
+  }
+  fxGroups = {};
+  (parts || []).filter(fxWaiting).forEach(p => { const k = (+p.plat).toFixed(4) + ',' + (+p.plng).toFixed(4); (fxGroups[k] = fxGroups[k] || []).push(p); });
+  Object.entries(fxGroups).forEach(([k, list]) => {
+    const p = list[0];
+    const m = new google.maps.Marker({ position: { lat: +p.plat, lng: +p.plng }, map, zIndex: 400,
+      title: (p.pickupName || 'FedEx') + ' · ' + list.length + ' part' + (list.length === 1 ? '' : 's'),
+      icon: pinIcon(FEDEX_FILL, 'other', 'box', session.user.admin ? [...new Set(list.map(x => x.tech))].join('/') : '', false, list.length, fxEdge(list)) });
+    m.addListener('click', () => openFedexSite(k));
     markers.push(m); bounds.extend(m.getPosition());
   });
   if (markers.length) { map.fitBounds(bounds, 40); if (markers.length === 1) map.setZoom(13); }
