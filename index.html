@@ -40,6 +40,49 @@
   button { font: inherit; color: inherit; cursor: pointer; }
   a { color: var(--blue); }
   .hidden { display: none !important; }
+  .off { display: none !important; }
+  /* job detail hero */
+  .hero { background: var(--panel); border: 1px solid var(--line); border-radius: var(--radius); padding: 14px; margin-bottom: 10px; }
+  .hero .k { font-size: 11px; font-weight: 700; letter-spacing: .07em; text-transform: uppercase; }
+  .hero .big { font-size: 24px; font-weight: 700; margin-top: 2px; line-height: 1.2; }
+  .bars { display: grid; grid-template-columns: repeat(5, minmax(0, 1fr)); gap: 4px; margin-top: 12px; }
+  .bars i { height: 4px; border-radius: 2px; background: var(--line); }
+  .bars i.on { background: var(--accent); } .bars i.now { background: var(--amber); }
+  .barlbl { display: grid; grid-template-columns: repeat(5, minmax(0, 1fr)); gap: 4px; margin-top: 6px; font-size: 10.5px; color: var(--sub); }
+  .barlbl span { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; } .barlbl b { color: var(--text); }
+  .barlbl em { display: block; font-style: normal; color: var(--dim); font-size: 10px; }
+  .pcard { display: flex; gap: 12px; align-items: flex-start; background: var(--panel); border: 1px solid var(--line); border-radius: var(--radius); padding: 12px 14px; margin-bottom: 10px; }
+  .pcard .ic { width: 40px; height: 40px; border-radius: 12px; background: rgba(106,164,224,.15); color: var(--blue); display: flex; align-items: center; justify-content: center; flex: none; }
+  .pcard .l4 { font-family: "IBM Plex Mono", ui-monospace, Menlo, monospace; font-size: 24px; font-weight: 600; color: var(--accent); letter-spacing: .03em; text-align: right; line-height: 1.1; }
+  .ibtn { display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 2px; font-size: 11px; padding: 6px 0 !important; min-height: 52px; }
+  /* closure steps */
+  .csteps { position: sticky; top: -12px; z-index: 2; background: var(--bg); padding: 4px 0 10px; margin-bottom: 4px; }
+  .csteps .lab { display: grid; grid-template-columns: repeat(5, minmax(0, 1fr)); gap: 4px; margin-top: 6px; font-size: 11px; color: var(--sub); text-align: center; }
+  .csteps .lab b { color: var(--text); }
+  .qlbl { font-size: 12px; font-weight: 700; letter-spacing: .06em; text-transform: uppercase; color: var(--sub); margin: 4px 2px 8px; }
+  .chips4 { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 8px; }
+  .chips4 button, .seg.bigseg button { min-height: 46px; border-radius: 12px; border: 1px solid var(--line); background: var(--panel); color: var(--text); font-size: 15px; font-weight: 500; }
+  .chips4 button.on, .seg.bigseg button.on { background: var(--accent); border-color: var(--accent); color: var(--on-accent); font-weight: 700; }
+  .seg.bigseg { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 10px; }
+  .seg.bigseg button { min-height: 52px; font-size: 16px; padding: 0; }
+  .uu { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 4px; background: var(--bg); border-radius: 12px; padding: 4px; margin-top: 10px; }
+  .uu button { min-height: 40px; border: 0; border-radius: 9px; background: transparent; color: var(--sub); font-size: 15px; }
+  .uu button.on { background: var(--panel2); color: var(--text); font-weight: 700; }
+  .cfoot { position: sticky; bottom: calc(-24px - env(safe-area-inset-bottom)); display: grid; grid-template-columns: 1fr 2fr; gap: 10px; padding: 10px 0 calc(10px + env(safe-area-inset-bottom)); background: var(--bg); border-top: 1px solid var(--line); margin-top: 14px; }
+  .rv { display: flex; justify-content: space-between; gap: 12px; padding: 9px 0; border-top: 1px solid var(--line); font-size: 14px; }
+  .rv span:first-child { color: var(--sub); } .rv span:last-child { text-align: right; word-break: break-word; }
+  /* admin team board */
+  .tstat { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 8px; margin-bottom: 10px; }
+  .tstat div { background: var(--panel); border: 1px solid var(--line); border-radius: 14px; padding: 10px 12px; }
+  .tstat b { display: block; font-size: 22px; } .tstat span { font-size: 12px; color: var(--sub); }
+  .trow { display: flex; gap: 12px; align-items: flex-start; padding: 12px 14px; border-top: 1px solid var(--line); cursor: pointer; }
+  .trow:first-child { border-top: 0; }
+  .tav { width: 40px; height: 40px; border-radius: 12px; background: var(--panel2); color: var(--accent); display: flex; align-items: center; justify-content: center; font-size: 12px; font-weight: 700; flex: none; }
+  .tflags { display: flex; flex-wrap: wrap; gap: 6px; margin-top: 6px; }
+  .tflag { font-size: 12px; font-weight: 600; padding: 3px 8px; border-radius: 7px; }
+  .tflag.r { background: rgba(228,106,106,.15); color: var(--red); } .tflag.a { background: rgba(232,168,58,.15); color: var(--amber); } .tflag.b { background: rgba(106,164,224,.15); color: var(--blue); }
+  .tlist { padding: 0 14px 12px 66px; }
+  .tlist .it { padding: 8px 0; border-top: 1px solid var(--line); font-size: 14px; cursor: pointer; }
 
   /* Top bar */
   header { display: flex; align-items: center; gap: 10px; padding: calc(10px + env(safe-area-inset-top)) 16px 10px;
@@ -262,7 +305,7 @@
 const API = 'https://script.google.com/macros/s/AKfycbwBvMfaJCj-UDoE-Oa9jEcIYxy4XIT2v9hFHJ-kqkEHOs8afDBxL9KZiufacb1gVsATlQ/exec';
 const MAPS_KEY = 'AIzaSyBvtDmQkxaYjYffIyJYYH7I0waSvuKF3Eg';
 const AUTO_REFRESH_MIN = 5;
-const APP_VERSION = '3.85';
+const APP_VERSION = '3.86';
 const VAPID_PUBLIC = 'BP2C2HFEMyUFpKCzr7F5zXXF8RI12OnaS-eZohOoQmsoIXI3K9mclMpeti1Ey6-SpcI04Lp-SSR6rOHt0be9Q3E';   // phone notifications (the private half lives in the rewind-push worker)
 
 // ── Small helpers ─────────────────────────────────────────────────────────
@@ -962,14 +1005,16 @@ function egg(t) {
 const retChip = r => r === 'YES' ? '<span class="chip amber">↩ RETURN: YES</span>' : r === 'NO' ? '<span class="chip">RETURN: NO</span>'
   : '';
 const trackHtml = t => esc(t.slice(0, -4)) + '<b>' + esc(t.slice(-4)) + '</b>' + egg(t);
+const BOX_SVG = '<svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round" aria-hidden="true"><path d="M12 3l8 4v10l-8 4-8-4V7z"/><path d="M4 7l8 4 8-4M12 11v10"/></svg>';
 function partsBox(j, info) {
   const list = j.parts || [];
   if (!list.length) return '';
-  return '<div id="pbox">' + list.map(p => '<div class="partbox"><div class="lbl">📦 Part to bring' + (list.length > 1 ? ' · ' + (list.indexOf(p) + 1) + ' of ' + list.length : '') + '</div>' +
-    '<div class="trk">' + trackHtml(p.tracking) + '</div>' +
-    (p.part ? '<div class="pn">' + esc(p.part) + '</div>' : '<div class="small">Part not named in the note — check the dispatch email below</div>') +
-    (p.ret ? '<div style="margin-top:6px">' + retChip(p.ret) + '</div>' : '') +
-    partStatusLine(info ? info[p.tracking] : undefined) + '</div>').join('') + '</div>';
+  return '<div id="pbox">' + list.map(p => '<div class="pcard"><div class="ic">' + BOX_SVG + '</div>' +
+    '<div style="flex:1;min-width:0"><div style="font-size:15px;font-weight:600;word-break:break-word">' + (p.part ? esc(p.part) : 'Part to bring' + (list.length > 1 ? ' · ' + (list.indexOf(p) + 1) + ' of ' + list.length : '')) + '</div>' +
+      (p.part ? '' : '<div class="small">Not named in the note — see the dispatch email below</div>') +
+      (p.ret ? '<div style="margin-top:4px">' + retChip(p.ret) + '</div>' : '') +
+      partStatusLine(info ? info[p.tracking] : undefined) + '</div>' +
+    '<div style="flex:none;text-align:right"><div class="mono small">' + esc(p.tracking.slice(0, -4)) + '</div><div class="l4">' + esc(p.tracking.slice(-4)) + egg(p.tracking) + '</div></div></div>').join('') + '</div>';
 }
 // FedEx status (where it is, pickup countdown) + what Fieldcode says
 function partStatusLine(i) {
@@ -993,14 +1038,33 @@ function jobTop(j) {
     '<div class="actions"><a class="act" href="' + navUrl(j) + '" target="_blank" rel="noopener">▶ Navigate</a></div>';
   return (j.rpos ? '<div class="card" style="border:2px solid var(--red);background:rgba(224,106,106,.1)"><b style="color:var(--red)">🚨 URGENT — RPOS (retail point of sale)</b>' +
       '<div class="small" style="margin-top:2px">Point of sale: no need to contact the site or schedule. Just go, as soon as you can within the SLA.</div></div>' : '') +
-    '<div class="card">' +
-      '<div class="row between"><b>' + idLabel(j) + (j.wo ? ' · ' + esc(j.wo) : '') + (j.serial ? ' · S/N ' + esc(j.serial) : '') + '</b>' + (j.status ? '<span class="chip">' + esc(j.status) + '</span>' : '') + '</div>' +
-      '<div class="meta" style="margin-top:4px">' + esc(j.address || j.loc || j.city || '') + '</div>' +
-      (j.device ? '<div class="meta">' + esc(j.device) + '</div>' : '') +
-      '<div style="margin-top:6px">' + apptChip(j) + ' ' + assignedChip(j) + '</div>' +
-      '<div id="prog" style="margin-top:12px">' + progHtml(j) + '</div>' +
-    '</div>' + waitingBox(j) + partsBox(j, (store.get('rw_det_' + j.cni, null) || {}).partInfo) + hpBoardBox(j) +
+    heroHtml(j) +
+    waitingBox(j) + partsBox(j, (store.get('rw_det_' + j.cni, null) || {}).partInfo) +
+    '<div class="card"><div class="row between" style="align-items:baseline;gap:10px"><b style="font-size:15px">' + esc(j.device || 'Device') + '</b>' +
+      (j.serial ? '<span class="mono small">' + esc(j.serial) + '</span>' : '') + '</div>' +
+      '<div class="small" style="margin-top:4px">' + idLabel(j) + (j.wo ? ' · ' + esc(j.wo) : '') + (j.status ? ' · ' + esc(j.status) : '') + '</div></div>' +
+    hpBoardBox(j) +
     '<div class="sec"><h3>Full ticket</h3></div>';
+}
+// Top of the ticket: where it stands now, when, where, and the five steps as bars
+function heroHtml(j) {
+  const v = visitOf(j.cni) || {}, t = todayISO();
+  let k, color, big;
+  if (v.out) { k = 'Visit done'; color = 'var(--green)'; big = 'Ready to close'; }
+  else if (v.in) { k = 'On site'; color = 'var(--green)'; big = 'Since ' + clock(v.in); }
+  else if (j.rpos) { k = 'RPOS · urgent'; color = 'var(--red)'; big = 'Go as soon as you can'; }
+  else if (j.appt) {
+    const d = j.appt.date;
+    k = d < t ? 'Appointment passed' : 'Scheduled'; color = d < t ? 'var(--red)' : 'var(--accent)';
+    big = (d === t ? 'Today' : d === addDays(t, 1) ? 'Tomorrow' : nice(d)) + (j.appt.time ? ' · ' + esc(j.appt.time) : '');
+  } else if (j.hold) { k = 'On hold'; color = 'var(--amber)'; big = 'Until ' + md(j.hold.until); }
+  else { k = 'Needs scheduling'; color = 'var(--amber)'; big = contactedToday(j) ? 'Contacted today' : 'Not contacted today'; }
+  return '<div class="hero"><div class="row between" style="align-items:flex-start;gap:8px"><div style="min-width:0">' +
+      '<div class="k" style="color:' + color + '">' + esc(k) + '</div><div class="big">' + big + '</div>' +
+      '<div class="meta" style="margin-top:2px">' + esc(j.address || j.loc || j.city || '') + '</div></div>' +
+      '<div style="text-align:right;display:flex;flex-direction:column;gap:4px;align-items:flex-end">' + assignedChip(j) + (j.hold && j.appt ? holdChip(j) : '') +
+      (j.attempts ? '<span class="chip ' + (j.attempts >= 3 ? 'red' : 'amber') + '">' + j.attempts + ' attempt' + (j.attempts === 1 ? '' : 's') + '</span>' : '') + '</div></div>' +
+    '<div id="prog">' + progHtml(j) + '</div></div>';
 }
 // Pinned to the bottom of the ticket screen, always one tap away
 const idLabel = j => j && j.nsa ? '<span class="chip blue" style="padding:1px 6px">🛠 NSA</span> WO ' + esc(j.cni) : 'CNI ' + esc(j && j.cni);
@@ -1015,8 +1079,8 @@ function progHtml(j) {
     { n: 'Closed', done: false, when: '' },
   ];
   const now = steps.findIndex(x => !x.done);
-  return '<div class="prog">' + steps.map((x, i) => '<div class="st' + (x.done ? ' done' : i === now ? ' now' : '') + '"><span class="dot">' + (x.done ? '✓' : '') + '</span>' + x.n +
-    '<span class="when">' + esc(x.when) + '</span></div>').join('') + '</div>';
+  return '<div class="bars">' + steps.map((x, i) => '<i class="' + (x.done ? 'on' : i === now ? 'now' : '') + '"></i>').join('') + '</div>' +
+    '<div class="barlbl">' + steps.map((x, i) => '<span>' + (i === now ? '<b>' + x.n + '</b>' : x.n) + '<em>' + esc(x.when || ' ') + '</em></span>').join('') + '</div>';
 }
 const jobPhone = j => (j.phone ? [j.phone] : phonesIn(j.note || ''))[0] || '';
 const firstName = s => String(s || '').trim().split(/\s+/)[0] || '';
@@ -1034,21 +1098,28 @@ function nextStep(j) {
                                                                   : { label: '🚗 On my way', click: 'onMyWay(\'' + c + '\')' };
   return call;
 }
-function refreshFoot(cni) { setTimeout(() => { const f = $('#job-foot'), j = jobs.find(x => x.cni === cni); if (f && j) { f.outerHTML = jobFoot(j); } const p = $('#prog'); if (p && j) p.innerHTML = progHtml(j); }, 50); }
+function refreshFoot(cni) { setTimeout(() => { const f = $('#job-foot'), j = jobs.find(x => x.cni === cni); if (f && j) { f.outerHTML = jobFoot(j); } const h = document.querySelector('#sheet .hero'); if (h && j) h.outerHTML = heroHtml(j); else { const p = $('#prog'); if (p && j) p.innerHTML = progHtml(j); } }, 50); }
+const ICON = {
+  call: '<svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round" aria-hidden="true"><path d="M5 4h4l2 5-2.5 1.5a11 11 0 005 5L15 13l5 2v4a2 2 0 01-2 2A16 16 0 013 6a2 2 0 012-2z"/></svg>',
+  nav: '<svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round" aria-hidden="true"><path d="M3 11l18-8-8 18-2-8z"/></svg>',
+  more: '<svg width="20" height="20" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><circle cx="5" cy="12" r="2"/><circle cx="12" cy="12" r="2"/><circle cx="19" cy="12" r="2"/></svg>',
+};
 function jobFoot(j) {
   if (session.user.trainee) return '';
-  const n = nextStep(j), st = 'padding:14px;font-size:16px';
+  const n = nextStep(j), st = 'padding:14px;font-size:16px', ph = jobPhone(j), c = j.cni;
   const primary = n.href ? '<a class="act primary" style="' + st + '" href="' + n.href + '"' + (n.blank ? ' target="_blank" rel="noopener"' : '') + (n.click ? ' onclick="' + n.click + '"' : '') + '>' + n.label + '</a>'
                          : '<button class="act primary" style="' + st + '" onclick="' + n.click + '">' + n.label + '</button>';
-  return '<div class="sheet-foot" id="job-foot" style="grid-template-columns:1fr 52px 52px">' + primary +
-    '<button class="act" aria-label="More actions" style="font-size:20px;font-weight:800;padding:0" onclick="moreMenu(\'' + j.cni + '\')">⋯</button>' +
-    '<button class="act" title="Call HP / Lenovo support or report an issue" style="font-size:20px;font-weight:800;color:var(--red);padding:0" onclick="issueMenu(\'' + j.cni + '\')">!</button>' +
+  const call = ph ? '<a class="act ibtn" href="tel:' + esc(ph.replace(/[^\d+]/g, '')) + '" onclick="markCall(\'' + c + '\')">' + ICON.call + 'Call</a>'
+                  : '<button class="act ibtn" onclick="contactMenu(\'' + c + '\')">' + ICON.call + 'Log</button>';
+  return '<div class="sheet-foot" id="job-foot" style="grid-template-columns:repeat(3,58px) 1fr">' + call +
+    '<a class="act ibtn" href="' + navUrl(j) + '" target="_blank" rel="noopener">' + ICON.nav + 'Navigate</a>' +
+    '<button class="act ibtn" aria-label="More actions" onclick="moreMenu(\'' + c + '\')">' + ICON.more + 'More</button>' + primary +
   '</div>';
 }
 function moreMenu(cni) {
   const j = jobs.find(x => x.cni === cni) || { cni }, ph = jobPhone(j), v = visitOf(cni) || {};
   menu(idLabel(j) + ' · ' + esc(j.company || ''), [
-    { label: '▶ Navigate', href: navUrl(j) },
+    { label: '❗ Call HP / Lenovo or report an issue', fn: () => issueMenu(cni) },
     ph ? { label: '✆ Call', sub: esc(ph), fn: () => { markCall(cni); location.href = 'tel:' + ph.replace(/[^\d+]/g, ''); } } : null,
     { label: '📞 Log contact', sub: attemptsLabel(j.attempts || 0), fn: () => contactMenu(cni) },
     { label: '📅 ' + (j.appt ? 'Reschedule' : 'Schedule'), fn: () => openSchedule(cni) },
@@ -1452,16 +1523,43 @@ async function openClosure(cni) {
   const vis = visitOf(cni) || {};
   const fromVisit = f => !vis.in ? '' : f.kind === 'date' ? dayOf(vis.in) : f.kind === 'time' && /check.?in/i.test(f.label) ? hhmm(vis.in)
     : f.kind === 'time' && /check.?out/i.test(f.label) && vis.out ? hhmm(vis.out) : '';
+  const DRIVE_MIN = [0, 15, 30, 45, 60, 75, 90];
+  const isDrive = f => /drive/i.test(f.label) && !f.extra && f.kind !== 'files';
+  const isPU = f => /^\s*part usage\s*$/i.test(f.label);
+  const stepOf = f => f.extra ? 4 : f.kind === 'files' ? 2
+    : (f.kind === 'cni' || ['date', 'time', 'datetime'].includes(f.kind) || isDrive(f)) ? 0
+    : (f.col === schema.successCol || f.onlyIfFailed || f.col === schema.failCol || isPU(f) || /track/i.test(f.label)) ? 1 : 3;
   const field = f => {
     if (f.kind === 'auto' || f.kind === 'auto-email' || f.kind === 'skip' || f.kind === 'cne') return '';
     if (f.kind === 'files') return '<label class="f" data-col="' + f.col + '"><span>' + esc(f.label) + '</span>' +
-      '<input class="in" type="file" id="f_' + f.key + '" accept="image/*" multiple onchange="showPicks(this)"><div class="small" id="picks"></div></label>';
+      '<input class="in" type="file" id="f_' + f.key + '" accept="image/*" multiple onchange="showPicks(this)"><div class="small" id="picks"></div>' +
+      '<div class="small" style="margin-top:8px">Serial label, the whole computer before and after, the return label — and the branding when there is one.</div></label>';
     const id = 'f_' + f.key, req = f.required ? ' <i>*</i>' : '';
     let val = draft[f.key] ?? (f.extra ? extraDefault(f, j) : f.kind === 'cni' ? cni + (j.wo ? ' / ' + j.wo : '') : f.kind === 'cne' ? (j.wo || '') : f.kind === 'agent' ? session.user.name : fromVisit(f) || (f.kind === 'date' ? todayISO() : ''));
     let input;
+    if (isDrive(f)) {                                         // tap the minutes: always a clean number
+      const n = String(val).trim(), pick = DRIVE_MIN.map(String).includes(n) ? n : '';
+      input = '<div class="chips4" data-drive="' + f.key + '">' + DRIVE_MIN.map(m => '<button type="button" class="' + (pick === String(m) ? 'on' : '') + '" onclick="cfDrive(this,\'' + f.key + '\',\'' + m + '\')">' + m + '</button>').join('') +
+        '<button type="button" class="' + (n && !pick ? 'on' : '') + '" onclick="cfDrive(this,\'' + f.key + '\',null)">Other</button></div>' +
+        '<input class="in' + (n && !pick ? '' : ' off') + '" type="number" inputmode="numeric" min="0" max="600" id="drv_' + f.key + '" placeholder="Minutes" value="' + esc(n && !pick ? n.replace(/[^\d]/g, '') : '') + '" style="margin-top:8px" oninput="$(\'#' + id + '\').value=this.value">' +
+        '<input type="hidden" id="' + id + '" value="' + esc(pick || (n ? n.replace(/[^\d]/g, '') : '')) + '">';
+      return '<label class="f" data-col="' + f.col + '"><span>Drive time — minutes, one way' + req + '</span>' + input + '</label>';
+    }
+    if (isPU(f) && (j.parts || []).length) {                  // one Used / Unused per part; the sheet gets Part Used if any was used
+      const prev = draft['pu_parts'] || {};
+      input = (j.parts || []).map((p, i) => {
+        const cur = prev[i] || (val === 'Part Used' && j.parts.length === 1 ? 'Used' : val === 'Part Unused' ? 'Unused' : '');
+        return '<div class="pcard" style="display:block;margin-bottom:8px"><div class="row between" style="gap:8px"><div style="min-width:0"><b>' + esc(p.part || 'Part ' + (i + 1)) + '</b>' +
+          '<div class="small mono">…' + esc(p.tracking.slice(-4)) + '</div></div>' + (p.ret ? retChip(p.ret) : '') + '</div>' +
+          '<div class="uu" data-pu="' + i + '"><button type="button" class="' + (cur === 'Used' ? 'on' : '') + '" onclick="cfPU(this,\'' + f.key + '\')">Used</button>' +
+          '<button type="button" class="' + (cur === 'Unused' ? 'on' : '') + '" onclick="cfPU(this,\'' + f.key + '\')">Unused</button></div></div>';
+      }).join('') + '<input type="hidden" id="' + id + '" value="' + esc(val) + '">';
+      return '<label class="f" data-col="' + f.col + '"><span>Parts on this ticket' + req + '</span>' + input + '</label>';
+    }
     if (f.kind === 'choice' && !Array.isArray(f.choices)) f.kind = 'text';   // a question without options: plain answer box
     if (f.kind === 'choice') {
-      input = '<div class="seg" data-key="' + f.key + '">' + f.choices.map(c => '<button type="button" class="' + (val === c ? 'on' : '') + '" onclick="segPick(this)">' + esc(c) + '</button>').join('') + '</div>' +
+      const big = f.col === schema.successCol || isPU(f) || f.choices.length === 2;
+      input = '<div class="' + (big ? 'bigseg seg' : 'seg') + '" data-key="' + f.key + '">' + f.choices.map(c => '<button type="button" class="' + (val === c ? 'on' : '') + '" onclick="segPick(this)">' + esc(c) + '</button>').join('') + '</div>' +
               '<input type="hidden" id="' + id + '" value="' + esc(val) + '">';
     } else if (f.kind === 'long') input = '<textarea class="in" id="' + id + '">' + esc(val) + '</textarea>';
     else {
@@ -1469,19 +1567,29 @@ async function openClosure(cni) {
       input = '<input class="in" type="' + type + '" id="' + id + '" value="' + esc(val) + '">' + (/track/i.test(f.label) ? scanBtn(id, 'Scan tracking') : '');
     }
     const isFail = f.onlyIfFailed || f.col === schema.failCol;
-    const head = f.extra && !field.headDone ? (field.headDone = true, '<div class="sec" style="margin-top:14px"><h3>Fieldcode report</h3>' +
+    const head = f.extra && !field.headDone ? (field.headDone = true, '<div class="sec" style="margin-top:6px"><h3>Fieldcode report</h3>' +
       '<div class="small" style="margin:0 4px 8px">Pre-filled from the ticket and the usual answers — change anything that\'s different. Goes on the HP / Lenovo report.</div></div>') : '';
     return head + '<label class="f" data-col="' + f.col + '"' + (isFail ? ' data-fail="1"' : '') + (f.extra ? ' data-extra="' + f.key + '"' : '') + '><span>' +
       esc(f.extra ? f.label.replace(/^FC:\s*/, '') : f.label) + req + '</span>' + input + '</label>';
   };
   field.headDone = false;
-  let formHtml;
-  try { formHtml = schema.fields.map(field).join(''); }
-  catch (e) { $('#cf').innerHTML = '<div class="empty">The closure form couldn\'t be drawn (' + esc(e.message) + '). Tell dispatch, and use the Google Form for now.</div>'; return; }
-  $('#cf').innerHTML = '<div class="card" style="margin-bottom:12px"><b>' + esc(j.company || '') + '</b><div class="meta">' + esc(j.address || '') + '</div></div>' +
-    formHtml +
-    '<button class="act primary wide" style="width:100%" id="cf-send" onclick="submitClosure(\'' + cni + '\')">Submit closure</button>' +
-    '<div class="small" style="text-align:center;margin-top:8px">Goes into the same closure form sheet as the Google Form.</div>';
+  const STEPS = ['Visit', 'Outcome', 'Photos', 'Notes', 'Review'];
+  let stepsHtml;
+  try {
+    const by = STEPS.map(() => []);
+    schema.fields.forEach(f => by[stepOf(f)].push(f));
+    // the successful question first in Outcome
+    const ord = f => f.col === schema.successCol ? 0 : (f.onlyIfFailed || f.col === schema.failCol) ? 1 : isPU(f) ? 2 : /track/i.test(f.label) ? 3 : 4;
+    by[1].sort((x, y) => ord(x) - ord(y));
+    stepsHtml = by.map((list, i) => '<div class="cstep' + (i ? ' off' : '') + '" data-step="' + i + '">' + list.map(field).join('') +
+      (i === 4 ? '<div class="sec" style="margin-top:10px"><h3>Check before sending</h3></div><div class="card" id="cf-review"></div>' : '') +
+      (!list.length && i !== 4 ? '<div class="empty">Nothing to fill in here</div>' : '') + '</div>').join('');
+  } catch (e) { $('#cf').innerHTML = '<div class="empty">The closure form couldn\'t be drawn (' + esc(e.message) + '). Tell dispatch, and use the Google Form for now.</div>'; return; }
+  $('#cf').innerHTML = '<div class="csteps"><div class="bars" id="cf-bars"></div><div class="lab" id="cf-lab"></div></div>' +
+    '<div class="small" style="margin:0 2px 10px">' + esc(j.company || '') + (j.address ? ' · ' + esc(j.address) : '') + '</div>' +
+    stepsHtml +
+    '<div class="cfoot"><button class="act" id="cf-back" onclick="cfStep(-1)">Back</button><button class="act primary" id="cf-next" onclick="cfStep(1)">Next</button></div>';
+  cfStep.cni = cni; cfStep.at = 0; cfStep.names = STEPS; cfStep.j = j;
   // Questions for unsuccessful visits only show once "No" is picked
   const syncFail = () => {
     const v = $('#f_c' + schema.successCol) ? $('#f_c' + schema.successCol).value : '';
@@ -1491,6 +1599,52 @@ async function openClosure(cni) {
   segPick.after = () => { syncFail(); saveDraft(cni); };
   $('#cf').addEventListener('input', () => saveDraft(cni));
   syncFail();
+  cfStep(0);
+}
+// Closure steps: Visit → Outcome → Photos → Notes → Review. Next checks the step's required answers.
+function cfStep(d) {
+  const n = cfStep.names.length, cur = cfStep.at;
+  if (d > 0) {
+    const box = document.querySelector('#cf .cstep[data-step="' + cur + '"]');
+    const miss = schema.fields.filter(f => f.required && !['auto', 'auto-email', 'skip', 'files', 'cne'].includes(f.kind)).filter(f => {
+      const el = $('#f_' + f.key); return el && box.contains(el) && !el.closest('.hidden') && !String(el.value || '').trim(); });
+    if (miss.length) { toast('Missing: ' + miss.map(f => /drive/i.test(f.label) ? 'drive time' : /^\s*part usage\s*$/i.test(f.label) ? 'Used / Unused for each part' : f.label).join(', '), 4000); return; }
+    if (cur === n - 1) return submitClosure(cfStep.cni);
+  }
+  if (d < 0 && cur === 0) { closeSheet(); history.back(); return; }
+  const at = cfStep.at = Math.max(0, Math.min(n - 1, cur + d));
+  document.querySelectorAll('#cf .cstep').forEach(el => el.classList.toggle('off', +el.dataset.step !== at));
+  $('#cf-bars').innerHTML = cfStep.names.map((x, i) => '<i class="' + (i < at ? 'on' : i === at ? 'now' : '') + '"></i>').join('');
+  $('#cf-lab').innerHTML = cfStep.names.map((x, i) => '<span>' + (i === at ? '<b>' + x + '</b>' : x) + '</span>').join('');
+  $('#cf-back').textContent = at === 0 ? 'Later' : 'Back';
+  $('#cf-next').textContent = at === n - 1 ? 'Submit closure' : 'Next: ' + cfStep.names[at + 1];
+  if (at === n - 1) cfReview();
+  const sb = $('#sheet-body'); if (sb) sb.scrollTop = 0;
+}
+function cfReview() {
+  const v = closureValues(), row = (k, x) => x ? '<div class="rv"><span>' + esc(k) + '</span><span>' + esc(x) + '</span></div>' : '';
+  const byRe = re => { const f = schema.fields.find(x => re.test(x.label) && !x.extra); return f ? String(v[f.key] || '') : ''; };
+  const ok = $('#f_c' + schema.successCol) ? $('#f_c' + schema.successCol).value : '';
+  const pf = schema.fields.find(x => x.kind === 'files'), pe = pf && $('#f_' + pf.key);
+  const photos = pe ? pe.files.length : 0;
+  $('#cf-review').innerHTML = (row('Date', byRe(/^date$/i)) + row('Check in / out', [byRe(/check ?in/i), byRe(/check ?out/i)].filter(Boolean).join(' – ')) +
+    row('Drive time', byRe(/drive/i) !== '' ? byRe(/drive/i) + ' min' : '') + row('Repair successful', ok) + row('Parts', byRe(/^\s*part usage\s*$/i)) +
+    row('Return tracking', byRe(/track/i)) + row('Photos', photos ? photos + ' selected' : 'none')).replace('<div class="rv">', '<div class="rv" style="border-top:0">') +
+    (photos ? '' : '<div class="small" style="color:var(--amber);margin-top:6px">No photos picked — go back to Photos if you have them.</div>');
+}
+function cfDrive(btn, key, m) {
+  btn.parentElement.querySelectorAll('button').forEach(b => b.classList.toggle('on', b === btn));
+  const o = $('#drv_' + key);
+  if (m === null) { o.classList.remove('off'); o.focus(); $('#f_' + key).value = o.value; }
+  else { o.classList.add('off'); $('#f_' + key).value = m; }
+  saveDraft(cfStep.cni);
+}
+function cfPU(btn, key) {
+  btn.parentElement.querySelectorAll('button').forEach(b => b.classList.toggle('on', b === btn));
+  const picks = [...document.querySelectorAll('#cf [data-pu]')].map(el => (el.querySelector('.on') || {}).textContent || '');
+  $('#f_' + key).value = picks.some(x => x === 'Used') ? 'Part Used' : picks.every(x => x === 'Unused') ? 'Part Unused' : '';
+  saveDraft(cfStep.cni);
+  const nd = store.get('rw_close_' + cfStep.cni, {}); nd.pu_parts = picks; store.set('rw_close_' + cfStep.cni, nd);
 }
 // ── HP motherboard swap info from PartSurfer (SKU, BID, Feature Byte) ──
 function isHpJob(j) {
@@ -1621,14 +1775,14 @@ async function closureFiles() {
   if (!el || !el.files.length) return [];
   return Promise.all([...el.files].slice(0, 10).map(shrink));
 }
-function saveDraft(cni) { store.set('rw_close_' + cni, closureValues()); }
+function saveDraft(cni) { const old = store.get('rw_close_' + cni, {}) || {}, v = closureValues(); if (old.pu_parts) v.pu_parts = old.pu_parts; store.set('rw_close_' + cni, v); }
 async function submitClosure(cni) {
   const v = closureValues();
   const shown = f => { const el = $('#f_' + f.key); return !el || !el.closest('.hidden'); };
   const missing = schema.fields.filter(f => (f.required || f.extra) && shown(f) && !['auto', 'auto-email', 'skip', 'files', 'cne'].includes(f.kind) && !String(v[f.key] || '').trim());
   if (missing.length) { toast('Missing: ' + missing.map(f => f.label).join(', '), 4000); return; }
   if (!(await sure('Submit the closure for CNI ' + esc(cni) + '?', 'Submit'))) return;
-  const b = $('#cf-send'); b.disabled = true; b.innerHTML = '<span class="spin"></span> Preparing photos…';
+  const b = $('#cf-next') || $('#cf-send'); b.disabled = true; b.innerHTML = '<span class="spin"></span> Preparing photos…';
   let files;
   try { files = await closureFiles(); }
   catch (e) { toast(e.message, 5000); b.disabled = false; b.textContent = 'Submit closure'; return; }
@@ -2357,7 +2511,7 @@ let adminTab = store.get('rw_admin_tab', 'dash'), searchQ = '', searchT = null, 
 function adminTabsHtml() {
   const n = fcData ? fcData.tickets.filter(t => t.toDispatch).length : 0;
   const rn = rqData ? rqData.items.length : 0;
-  return '<div class="seg" id="admin-tabs" style="margin:8px 4px 10px">' + [['dash', 'Dashboard'], ['replies', 'Replies' + (rn ? ' · ' + rn : '')], ['fc', 'Dispatch' + (n ? ' · ' + n : '')], ['board', 'Board'], ['metros', 'Metros'], ['inbox', 'Inbox'], ['watch', 'Parts watch'], ['hem', 'HEM'], ['search', 'Search'], ['score', 'Scorecards'], ['pay', 'Pay'], ['exp', 'Expenses'], ['train', 'Training']].map(([k, l]) =>
+  return '<div class="seg" id="admin-tabs" style="margin:8px 4px 10px">' + [['dash', 'Team'], ['replies', 'Replies' + (rn ? ' · ' + rn : '')], ['fc', 'Dispatch' + (n ? ' · ' + n : '')], ['board', 'Board'], ['metros', 'Metros'], ['inbox', 'Inbox'], ['watch', 'Parts watch'], ['hem', 'HEM'], ['search', 'Search'], ['score', 'Scorecards'], ['pay', 'Pay'], ['exp', 'Expenses'], ['train', 'Training']].map(([k, l]) =>
     '<button class="' + (adminTab === k ? 'on' : '') + '" onclick="adminTab=\'' + k + '\';store.set(\'rw_admin_tab\',adminTab);renderAdmin()">' + l + '</button>').join('') + '</div>';
 }
 function renderAdmin() {
@@ -2373,30 +2527,58 @@ function renderAdmin() {
 }
 const jobRow = (r, extra) => '<div class="card job" onclick="openJob(\'' + r.cni + '\')"><div class="row between"><span class="co">' + esc(r.company || 'CNI ' + r.cni) + '</span><b>' + esc(r.tech) + '</b></div>' +
   '<div class="small">CNI ' + esc(r.cni) + (r.city ? ' · ' + esc(r.city) : '') + (extra ? ' · ' + extra : '') + '</div></div>';
+let dashFilter = 'attn', dashOpen = null, dashData = null;
 async function renderDash() {
   const box = $('#admin-body');
-  box.innerHTML = '<div class="empty"><span class="spin"></span></div>';
+  if (!dashData) box.innerHTML = '<div class="empty"><span class="spin"></span></div>';
   try {
-    const d = await api('dashboard');
-    const th = 'style="text-align:right;padding:4px 6px"';
-    const cell = (v, warn) => '<td ' + th + '>' + (v ? '<span style="color:var(--' + (warn ? 'red' : 'text') + ')">' + v + '</span>' : '<span style="color:var(--sub)">0</span>') + '</td>';
-    const table = '<div class="card" style="overflow-x:auto;padding:8px"><table style="width:100%;border-collapse:collapse;font-size:13px">' +
-      '<tr style="color:var(--sub);font-size:11px"><td style="padding:4px 6px">Tech</td><td ' + th + '>Open</td><td ' + th + '>Today</td><td ' + th + '>Not sched.</td><td ' + th + '>No contact</td><td ' + th + '>Past SLA</td><td ' + th + '>Stale</td></tr>' +
-      d.techs.map(t => '<tr style="border-top:1px solid var(--line)"><td style="padding:4px 6px"><a href="#" onclick="event.preventDefault();pickTech(\'' + esc(t.tech) + '\');$(\'#tech-pick\').value=\'' + esc(t.tech) + '\';show(\'jobs\')"><b>' + esc(t.tech) + '</b></a></td>' +
-        cell(t.open) + cell(t.today) + cell(t.unscheduled) + cell(t.uncontacted, 1) + cell(t.pastLsdt, 1) + cell(t.stale, 1) + '</tr>').join('') + '</table></div>';
-    const lsdt = r => { const t = Date.parse(r.lsdt); return isNaN(t) ? '' : 'SLA ' + new Date(t).toLocaleString([], { month: 'numeric', day: 'numeric', hour: 'numeric', minute: '2-digit' }); };
-    const sec = (title, list, extra) => list.length ? '<div class="group">' + title + ' · ' + list.length + '</div>' + list.slice(0, 25).map(r => jobRow(r, extra(r))).join('') : '';
-    box.innerHTML = '<div class="small" style="margin:0 4px 6px">' + d.total + ' open jobs</div>' + table +
-      sec('💬 Waiting on us', d.lists.waiting || [], r => r.waiting || '') +
-      sec('⏰ Past SLA, not scheduled ahead', d.lists.pastLsdt, lsdt) +
-      sec('⏳ SLA in the next 24 h, not scheduled', d.lists.lsdtSoon, lsdt) +
-      sec('📞 3+ contact attempts', d.lists.attempts3, r => r.attempts + ' attempts') +
-      sec('🆕 Not scheduled and no contact logged', d.lists.uncontacted, r => r.idleDays != null ? r.idleDays + ' d since last activity' : '') +
-      sec('💤 No update in ' + d.staleDays + '+ days', d.lists.stale, r => r.idleDays + ' days') +
-      (d.partsDue.length ? '<div class="group">📦 Parts at their last pickup day · ' + d.partsDue.length + '</div>' + d.partsDue.map(p =>
-        '<div class="card job" onclick="openJob(\'' + p.cni + '\')"><div class="row between"><span class="co">' + esc(p.where || p.tracking) + '</span><b>' + esc(p.tech) + '</b></div>' +
-        '<div class="small">' + esc(p.tracking) + ' · CNI ' + esc(p.cni) + ' · ' + (p.daysLeft < 0 ? 'past last pickup day' : p.daysLeft === 0 ? 'last day today' : 'last day tomorrow') + '</div></div>').join('') : '');
-  } catch (e) { box.innerHTML = '<div class="empty">' + esc(e.message) + '</div>'; }
+    const d = dashData = await api('dashboard');
+    drawDash();
+  } catch (e) { if (!dashData) box.innerHTML = '<div class="empty">' + esc(e.message) + '</div>'; }
+}
+// Team board: one row per tech with what needs attention; tap a row for the tickets behind the flags
+function drawDash() {
+  const d = dashData, box = $('#admin-body'); if (!d || !box) return;
+  const sum = k => d.techs.reduce((a, t) => a + (t[k] || 0), 0);
+  const flags = t => [
+    t.noUpdate ? ['r', t.noUpdate + ' no update today'] : null, t.pastLsdt ? ['r', t.pastLsdt + ' past SLA'] : null,
+    t.partsDue ? ['a', t.partsDue + ' part' + (t.partsDue === 1 ? '' : 's') + ' at last day'] : null, t.attempts3 ? ['a', t.attempts3 + ' at 3 attempts'] : null,
+    t.stale ? ['a', t.stale + ' quiet ' + d.staleDays + '+ days'] : null, t.waiting ? ['b', t.waiting + ' waiting on us'] : null,
+  ].filter(Boolean);
+  const techs = d.techs.filter(t => dashFilter === 'all' || flags(t).length);
+  const calm = d.techs.length - d.techs.filter(t => flags(t).length).length;
+  const why = (tech) => {
+    const seen = {}, add = (r, txt, cls) => { (seen[r.cni] = seen[r.cni] || { r, why: [] }).why.push('<span class="chip ' + cls + '">' + txt + '</span>'); };
+    const L = d.lists;
+    (L.noUpdate || []).filter(r => r.tech === tech).forEach(r => add(r, 'no update today', 'red'));
+    L.pastLsdt.filter(r => r.tech === tech).forEach(r => add(r, 'past SLA', 'red'));
+    L.attempts3.filter(r => r.tech === tech).forEach(r => add(r, r.attempts + ' attempts', 'amber'));
+    L.stale.filter(r => r.tech === tech).forEach(r => add(r, r.idleDays + ' d quiet', 'amber'));
+    (L.waiting || []).filter(r => r.tech === tech).forEach(r => add(r, r.waiting || 'waiting', 'blue'));
+    const parts = d.partsDue.filter(p => p.tech === tech).map(p => '<div class="it" onclick="openJob(\'' + p.cni + '\')">📦 ' + esc(p.where || p.tracking) + ' <span class="small">CNI ' + esc(p.cni) + '</span> ' +
+      '<span class="chip amber">' + (p.daysLeft < 0 ? 'past last day' : p.daysLeft === 0 ? 'last day today' : 'last day tomorrow') + '</span></div>').join('');
+    return Object.values(seen).map(x => '<div class="it" onclick="openJob(\'' + x.r.cni + '\')"><b>' + esc(x.r.company || 'CNI ' + x.r.cni) + '</b> <span class="small">' + esc(x.r.cni) + (x.r.city ? ' · ' + esc(x.r.city) : '') + '</span>' +
+      '<div style="margin-top:4px;display:flex;flex-wrap:wrap;gap:4px">' + x.why.join('') + '</div></div>').join('') + parts +
+      '<div class="it" style="color:var(--accent)" onclick="pickTech(\'' + esc(tech) + '\');const tp=$(\'#tech-pick\');if(tp)tp.value=\'' + esc(tech) + '\';show(\'jobs\')">Open all of ' + esc(techName(tech)) + '\'s jobs ›</div>';
+  };
+  box.innerHTML =
+    '<div class="tstat">' +
+      '<div><b style="color:var(--red)">' + sum('noUpdate') + '</b><span>no update today</span></div>' +
+      '<div><b style="color:var(--red)">' + sum('pastLsdt') + '</b><span>past SLA</span></div>' +
+      '<div><b style="color:var(--amber)">' + d.partsDue.length + '</b><span>parts at last pickup day</span></div>' +
+      '<div><b style="color:var(--blue)">' + sum('waiting') + '</b><span>waiting on us (customer / HEM)</span></div></div>' +
+    '<div class="row" style="gap:8px;margin:0 0 10px;flex-wrap:wrap"><div class="seg">' +
+      '<button class="' + (dashFilter === 'attn' ? 'on' : '') + '" onclick="dashFilter=\'attn\';drawDash()">Needs attention</button>' +
+      '<button class="' + (dashFilter === 'all' ? 'on' : '') + '" onclick="dashFilter=\'all\';drawDash()">All techs</button></div>' +
+      '<span class="small">' + d.total + ' open · ' + d.techs.length + ' techs</span></div>' +
+    (techs.length ? '<div class="card" style="padding:0;overflow:hidden">' + techs.map(t => {
+      const f = flags(t);
+      return '<div class="trow" onclick="dashOpen=dashOpen===\'' + esc(t.tech) + '\'?null:\'' + esc(t.tech) + '\';drawDash()"><div class="tav">' + esc(t.tech) + '</div>' +
+        '<div style="flex:1;min-width:0"><div class="row between" style="gap:8px"><b style="font-size:15px">' + esc(techName(t.tech)) + '</b><span class="small">' + t.open + ' open · ' + t.today + ' today</span></div>' +
+        (f.length ? '<div class="tflags">' + f.map(([c, x]) => '<span class="tflag ' + c + '">' + esc(x) + '</span>').join('') + '</div>' : '<div class="small" style="margin-top:4px">All good</div>') + '</div></div>' +
+        (dashOpen === t.tech ? '<div class="tlist">' + why(t.tech) + '</div>' : '');
+    }).join('') + '</div>' : '<div class="empty">Nothing needs attention right now</div>') +
+    (dashFilter === 'attn' && calm ? '<div class="small" style="margin:10px 4px;cursor:pointer;color:var(--accent)" onclick="dashFilter=\'all\';drawDash()">' + calm + ' tech' + (calm === 1 ? '' : 's') + ' with nothing flagged · show</div>' : '');
 }
 function renderSearch() {
   $('#admin-body').innerHTML = '<input class="search" id="sq" placeholder="CNI, WO, customer, address, serial, tracking…" value="' + esc(searchQ) + '" oninput="searchQ=this.value;clearTimeout(searchT);searchT=setTimeout(runSearch,500)">' +
