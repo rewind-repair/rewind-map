@@ -305,7 +305,7 @@
 const API = 'https://script.google.com/macros/s/AKfycbwBvMfaJCj-UDoE-Oa9jEcIYxy4XIT2v9hFHJ-kqkEHOs8afDBxL9KZiufacb1gVsATlQ/exec';
 const MAPS_KEY = 'AIzaSyBvtDmQkxaYjYffIyJYYH7I0waSvuKF3Eg';
 const AUTO_REFRESH_MIN = 5;
-const APP_VERSION = '3.94';
+const APP_VERSION = '3.96';
 const VAPID_PUBLIC = 'BP2C2HFEMyUFpKCzr7F5zXXF8RI12OnaS-eZohOoQmsoIXI3K9mclMpeti1Ey6-SpcI04Lp-SSR6rOHt0be9Q3E';   // phone notifications (the private half lives in the rewind-push worker)
 
 // ── Small helpers ─────────────────────────────────────────────────────────
@@ -591,7 +591,7 @@ function jobRowHtml(j) {
     '<div class="meta">' + esc(jobSub(j)) + '</div>' + (flags ? '<div style="margin-top:4px">' + flags + '</div>' : '') + '</div><span class="chev">›</span></div>';
 }
 function onMyWay(cni) { store.set('rw_onway_' + cni, todayISO()); sendUpdate(cni, 'onway'); const f = $('#job-foot'); const j = jobs.find(x => x.cni === cni); if (f && j) f.outerHTML = jobFoot(j); }
-function heroHtml(j) {
+function heroHtml(j, link) {
   const part = (j.parts || [])[0];
   return '<div class="hero" onclick="if(!event.target.closest(\'a,button\'))openJob(\'' + j.cni + '\')">' +
     '<div class="kicker">NEXT STOP</div>' +
@@ -640,7 +640,7 @@ function renderToday() {
       (foldOpen ? groups.none.sort((a, b) => (Date.parse(a.assigned) || 0) - (Date.parse(b.assigned) || 0)).map(jobRowHtml).join('') : '') : '';
   el.innerHTML = topBanners() + '<div class="today-head"><h2>Today</h2><div class="meta">' + (todays.length ? todays.length + ' stop' + (todays.length === 1 ? '' : 's') : 'No stops scheduled today') +
       (groups.none.length ? ' · ' + groups.none.length + ' to schedule' : '') + '</div></div>' +
-    sec('🚨 Urgent — RPOS', groups.urgent) + (next ? heroHtml(next) : '') + routeBtn +
+    sec('🚨 Urgent — RPOS', groups.urgent) + (next ? heroHtml(next, true) : '') + routeBtn +
     (rest.length ? '<div class="group">Later today · ' + rest.length + '</div>' + rest.map(jobRowHtml).join('') : '') +
     sec('Past date — reschedule or close', groups.over) + fold + sec('⏸ On hold', groups.hold) + sec('Tomorrow', groups.tomorrow) + sec('Next 7 days', groups.week) + sec('Later', groups.later);
 }
@@ -1086,7 +1086,7 @@ function heroHtml(j) {
     big = (d === t ? 'Today' : d === addDays(t, 1) ? 'Tomorrow' : nice(d)) + (j.appt.time ? ' · ' + esc(j.appt.time) : '');
   } else if (j.hold) { k = 'On hold'; color = 'var(--amber)'; big = 'Until ' + md(j.hold.until); }
   else { k = 'Needs scheduling'; color = 'var(--amber)'; big = contactedToday(j) ? 'Contacted today' : 'Not contacted today'; }
-  return '<div class="hero"><div class="row between" style="align-items:flex-start;gap:8px"><div style="min-width:0">' +
+  return '<div class="hero' + (link ? ' job' : '') + '"' + (link ? ' onclick="openJob(\'' + j.cni + '\')" style="cursor:pointer"' : '') + '><div class="row between" style="align-items:flex-start;gap:8px"><div style="min-width:0">' +
       '<div class="k" style="color:' + color + '">' + esc(k) + '</div><div class="big">' + big + '</div>' +
       '<div class="meta" style="margin-top:2px">' + esc(j.address || j.loc || j.city || '') + '</div></div>' +
       '<div style="text-align:right;display:flex;flex-direction:column;gap:4px;align-items:flex-end">' + assignedChip(j) + (j.hold && j.appt ? holdChip(j) : '') +
@@ -2593,7 +2593,7 @@ function drawTechs() {
   if (rosterTab === 'metros') {
     box.innerHTML = head + d.metros.map(m => {
       const n = d.techs.filter(t => t.active && t.metro === m.name);
-      return '<div class="card job" onclick="metroForm(' + m.row + ')"><div class="row between"><b>' + esc(m.name) + '</b><span class="small">' + esc(m.state) + (m.active ? '' : ' · inactive') + '</span></div>' +
+      return '<div class="card job" onclick="metroForm(' + m.row + ')"><div class="row between"><b>' + esc(m.name) + ' <span class="small">' + (m.airport ? '✈ ' + esc(m.airport) + ' · ' : '') + esc(m.state) + (m.active ? '' : ' · inactive') + '</span></b><span class="small" style="color:var(--accent)">Edit ›</span></div>' +
         '<div class="small">' + (m.zipsText ? 'Zips ' + esc(m.zipsText) : 'Whole state') + (m.cities.length ? ' · ' + m.cities.length + ' cities' : '') + '</div>' +
         '<div class="small" style="margin-top:2px">' + (n.length ? n.map(t => esc(t.name) + ' (' + esc(t.code) + ')').join(', ') : '<span style="color:var(--amber)">No tech yet</span>') + '</div></div>';
     }).join('') + '<div class="small" style="margin:10px 4px">A metro with zips is checked before a whole-state metro in the same state. Tickets outside every metro go to the owners.</div>';
@@ -2605,7 +2605,7 @@ function drawTechs() {
   const card = t => '<div class="card job" onclick="techForm(' + t.row + ')"><div class="row between" style="gap:8px"><b>' + esc(t.name) + '</b><span class="chip">' + esc(t.code) + '</span></div>' +
     '<div class="small">' + esc(t.emails.join(', ')) + (t.phone ? ' · ' + esc(t.phone) : '') + '</div>' +
     '<div style="display:flex;flex-wrap:wrap;gap:4px;margin-top:6px">' +
-      (t.active ? (t.login ? '<span class="chip green">app login</span>' : '<span class="chip amber">no login</span>') : '') +
+      (t.active ? (t.login ? '<span class="chip green">code ' + esc((t.pins || [])[0] || '') + '</span>' : '<span class="chip amber">no login</span>') : '') +
       (t.active ? '<span class="chip">' + t.open + ' open</span>' : '') +
       (t.off ? '<span class="chip red">off' + (/^\d{4}-/.test(t.offUntil) ? ' until ' + esc(md(t.offUntil)) : '') + '</span>' : '') +
       (t.company ? '<span class="chip">' + esc(t.company) + '</span>' : '') +
@@ -2707,8 +2707,14 @@ function techForm(row) {
   const f = (k, label, val, ph, type) => '<label class="f"><span>' + label + '</span><input class="in" id="tf_' + k + '" type="' + (type || 'text') + '" value="' + esc(val == null ? '' : val) + '" placeholder="' + esc(ph || '') + '"></label>';
   const chk = (k, label, on, hint) => '<label class="row" style="gap:10px;margin:0 2px 12px;align-items:flex-start"><input type="checkbox" id="tf_' + k + '"' + (on ? ' checked' : '') + ' style="width:20px;height:20px;margin-top:2px"><span><b style="font-weight:600">' + label + '</b>' + (hint ? '<br><span class="small">' + hint + '</span>' : '') + '</span></label>';
   const metroOpts = d.metros.filter(m => m.active || m.name === t.metro).map(m => '<option' + (m.name === t.metro ? ' selected' : '') + '>' + esc(m.name) + '</option>').join('');
+  const pins = t.pins || [];
   sheet(row ? esc(t.name) : 'Add tech',
     '<div id="tf">' +
+    (row && t.active ? '<div class="card" style="margin-bottom:12px"><div class="row between" style="gap:8px"><div><div class="small">App login code</div>' +
+      (pins.length ? pins.map(p => '<div class="mono" style="font-size:24px;font-weight:700;letter-spacing:.06em">' + esc(p) + '</div>').join('') : '<div class="small" style="color:var(--amber)">No login yet</div>') + '</div>' +
+      '<div style="display:flex;flex-direction:column;gap:6px">' + (pins.length ? '<button class="act" onclick="(()=>{try{navigator.clipboard.writeText(\'' + esc(pins[0]) + '\');toast(\'Copied\')}catch(e){toast(\'' + esc(pins[0]) + '\',5000)}})()">📋 Copy</button>' : '') +
+      '<button class="act" onclick="techLogin(' + row + ')">' + (pins.length ? 'New code' : 'Make login') + '</button></div></div>' +
+      (pins.length ? '<a href="#" class="small" onclick="techWelcome(\'' + esc(t.name).replace(/'/g, "\\'") + '\',\'' + esc(pins[0]) + '\',welcomeText(\'' + esc(t.name).replace(/'/g, "\\'") + '\',\'' + esc(pins[0]) + '\'),\'' + esc(t.chat || '').replace(/'/g, "\\'") + '\');return false">Welcome text with this code</a>' : '') + '</div>' : '') +
     f('name', 'Name <i>*</i>', t.name, 'First Last') +
     '<div class="row" style="gap:10px"><div style="flex:1">' + f('code', 'Code <i>*</i>', t.code, 'e.g. JD') + '</div>' +
       '<div style="flex:2"><label class="f"><span>Metro</span><select class="in" id="tf_metro"><option value="">— none —</option>' + metroOpts + '</select></label></div></div>' +
@@ -2730,8 +2736,7 @@ function techForm(row) {
       f('aliases', 'Other codes (old tickets)', (t.aliases || []).join(', '), '') +
       f('notes', 'Notes', t.notes, '') + '</div></details>' +
     '<button class="act primary" style="width:100%;padding:14px;font-size:16px" onclick="techSave(' + (row || 0) + ')">' + (row ? 'Save' : 'Add tech and make their login') + '</button>' +
-    (row && t.active ? '<div class="row" style="gap:8px;margin-top:10px"><button class="act" style="flex:1" onclick="techLogin(' + row + ')">New login code</button>' +
-      '<button class="act" style="flex:1;color:var(--red)" onclick="techOffForm(' + row + ')">Deactivate</button></div>' : '') +
+    (row && t.active ? '<button class="act" style="width:100%;margin-top:10px;color:var(--red)" onclick="techOffForm(' + row + ')">Deactivate</button>' : '') +
     (row && !t.active ? '<button class="act" style="width:100%;margin-top:10px" onclick="techReactivate(' + row + ')">Reactivate</button>' : '') +
     '</div>');
   if (!row) {
@@ -2776,10 +2781,15 @@ async function techReactivate(row) {
     techWelcome(t.name, l.login, l.welcome, t.chat);
   } catch (e) { done(); toast(e.message, 5000); }
 }
+// Same text the relay writes for a new login
+function welcomeText(name, pin) {
+  return 'Hi ' + name.split(' ')[0] + ', welcome to Rewind Repair!\n\nYour jobs, parts and pay are in our app: https://nordkp.com\nSign in with your code: ' + pin +
+    '\n\nOn your phone, open the link and choose "Add to Home Screen" so it works like an app. The 📘 button at the top has the training guide — please go through it before your first job.\n\nSimen 701-215-1228';
+}
 function techWelcome(name, pin, text, chat) {
   sheet('✅ ' + esc(name) + ' is set up',
     '<div class="card"><div class="small">App login code</div><div class="mono" style="font-size:32px;font-weight:700;letter-spacing:.08em">' + esc(pin) + '</div>' +
-      '<div class="small" style="margin-top:4px">Shown once here — keep it or send it now. "New login code" makes another.</div></div>' +
+      '<div class="small" style="margin-top:4px">Also shown on their card under Techs. "New code" replaces it.</div></div>' +
     '<div class="sec"><h3>Welcome text</h3></div><textarea class="in" id="tw-text" style="min-height:190px">' + esc(text) + '</textarea>' +
     '<button class="act primary" style="width:100%;margin-top:8px" onclick="(()=>{try{navigator.clipboard.writeText($(\'#tw-text\').value);toast(\'Copied\')}catch(e){toast(\'Copy failed\',3000)}})()">📋 Copy text</button>' +
     '<div class="sec"><h3>Still to do by hand</h3></div><div class="card small" style="line-height:1.6">' +
@@ -2823,20 +2833,22 @@ function metroForm(row, fromTech) {
   if (!m) return;
   const keep = fromTech ? techFormValues() : null;
   const f = (k, label, val, ph) => '<label class="f"><span>' + label + '</span><input class="in" id="mf_' + k + '" value="' + esc(val == null ? '' : val) + '" placeholder="' + esc(ph || '') + '"></label>';
-  sheet(row ? esc(m.name) : 'Add metro',
-    f('name', 'Metro name <i>*</i>', m.name, 'e.g. Jacksonville') + f('state', 'State <i>*</i>', m.state, 'FL') +
+  sheet(row ? 'Edit ' + esc(m.name) : 'Add metro',
+    f('name', 'Metro name <i>*</i>', m.name, 'e.g. Jacksonville') +
+    '<div class="row" style="gap:10px"><div style="flex:1">' + f('state', 'State <i>*</i>', m.state, 'FL') + '</div><div style="flex:1">' + f('airport', 'Main airport', m.airport, 'e.g. JAX') + '</div></div>' +
     f('zips', 'Zips', m.zipsText, '32000-32299, 32300 — blank = the whole state') +
     '<div class="small" style="margin:-6px 2px 12px">Ranges of 5-digit zips, or 3-digit prefixes (320-322 = 32000–32299).</div>' +
     '<label class="f"><span>Cities (when a ticket has no zip)</span><textarea class="in" id="mf_cities" placeholder="jacksonville, orange park, ponte vedra">' + esc((m.cities || []).join(', ')) + '</textarea></label>' +
     f('tz', 'Time zone', m.tz, 'blank = from the state') + f('market', 'Market share name', m.market, 'only if the market script calls it something else') +
-    (row ? '<label class="row" style="gap:10px;margin:0 2px 12px"><input type="checkbox" id="mf_active"' + (m.active ? ' checked' : '') + ' style="width:20px;height:20px"><b style="font-weight:600">Active</b></label>' : '') +
+    (row ? '<label class="row" style="gap:10px;margin:0 2px 12px"><input type="checkbox" id="mf_active"' + (m.active ? ' checked' : '') + ' style="width:20px;height:20px"><b style="font-weight:600">Active</b></label>' +
+      '<div class="small" style="margin:-4px 2px 12px">Renaming moves its techs with it. Inactive = no tickets routed here.</div>' : '') +
     '<button class="act primary" style="width:100%;padding:14px;font-size:16px" onclick="metroSave(' + (row || 0) + ',' + (keep ? 'true' : 'false') + ')">' + (row ? 'Save' : 'Add metro') + '</button>');
   metroForm.keep = keep;
 }
 async function metroSave(row, back) {
   const v = k => { const el = $('#mf_' + k); return el ? el.value.trim() : ''; };
   const done = btnBusy('Saving…');
-  const metro = { name: v('name'), state: v('state').toUpperCase(), zips: v('zips'), cities: v('cities'), tz: v('tz'), market: v('market'), active: $('#mf_active') ? $('#mf_active').checked : true };
+  const metro = { airport: v('airport').toUpperCase(), name: v('name'), state: v('state').toUpperCase(), zips: v('zips'), cities: v('cities'), tz: v('tz'), market: v('market'), active: $('#mf_active') ? $('#mf_active').checked : true };
   try {
     await api('metrosave', { row, metro });
     rosterData = await api('roster');
