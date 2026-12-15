@@ -305,7 +305,7 @@
 const API = 'https://script.google.com/macros/s/AKfycbwBvMfaJCj-UDoE-Oa9jEcIYxy4XIT2v9hFHJ-kqkEHOs8afDBxL9KZiufacb1gVsATlQ/exec';
 const MAPS_KEY = 'AIzaSyBvtDmQkxaYjYffIyJYYH7I0waSvuKF3Eg';
 const AUTO_REFRESH_MIN = 5;
-const APP_VERSION = '3.90';
+const APP_VERSION = '3.94';
 const VAPID_PUBLIC = 'BP2C2HFEMyUFpKCzr7F5zXXF8RI12OnaS-eZohOoQmsoIXI3K9mclMpeti1Ey6-SpcI04Lp-SSR6rOHt0be9Q3E';   // phone notifications (the private half lives in the rewind-push worker)
 
 // ── Small helpers ─────────────────────────────────────────────────────────
@@ -477,6 +477,7 @@ async function refresh(loud) {
   if (!session) return;
   stamp('<span class="spin"></span> Updating…');
   if (view === 'parts' || parts === null || loud || partsFor !== techFilter) { partsFor = techFilter; loadParts(); }       // in parallel with the job list
+  if (loud || Date.now() - (refresh.side || 0) > 60e3) { refresh.side = Date.now(); loadTrades(); loadBriefing(); }   // trade offers + daily briefing (relay)
   try {
     const j = await fastApi('jobs', { tech: techFilter });
     jobs = j.jobs.filter(x => !pendingClose.has(x.cni)); lastAt = j.at; offline = false;
@@ -548,7 +549,8 @@ function jobCard(j) {
       (j.attempts ? ' <span class="chip ' + (j.attempts >= 3 ? 'red' : 'amber') + '">📞 ' + j.attempts + ' attempt' + (j.attempts === 1 ? '' : 's') + '</span>' : '') +
       (j.shadow ? ' <span class="chip blue">👥 ' + esc(j.shadow.name || 'Trainee') + '</span>' : '') +
       (j.cotrain ? ' <span class="chip blue">🎓 ' + (j.cotrain.tech === session.user.tech ? 'Training ' + esc(techName(j.tech) || j.tech) : 'Training with ' + esc(j.cotrain.name || j.cotrain.tech)) + '</span>' : '') +
-      (j.custWaiting ? ' <span class="chip amber">✉ Customer replied</span>' : '') + (j.hemAsk ? ' <span class="chip amber">❓ HEM asked</span>' : '') + '</div>' +
+      (j.custWaiting ? ' <span class="chip amber">✉ Customer replied</span>' : '') + (j.hemAsk ? ' <span class="chip amber">❓ HEM asked</span>' : '') +
+      (j.revisit ? ' <span class="chip amber">↻ Revisit</span>' : '') + (tradeOut(j.cni) ? ' <span class="chip blue">🔁 Offered</span>' : '') + '</div>' +
     (j.parts || []).map(p => '<div class="small" style="margin-top:4px">📦 …<span class="last4">' + esc(p.tracking.slice(-4)) + '</span>' + egg(p.tracking) + (p.part ? ' · ' + esc(p.part) : '') + '</div>').join('') +
     (j.sched && j.sched[0] ? '<div class="small" style="margin-top:4px">✉ ' + esc(j.sched[0]) + '</div>' : '') +
   '</div>';
@@ -612,7 +614,7 @@ function apptKey(j) {
 let foldOpen = store.get('rw_fold', false);
 function renderToday() {
   const el = $('#view-today');
-  if (!jobs.length) { el.innerHTML = '<div class="empty">No open jobs 🎉</div>'; return; }
+  if (!jobs.length) { el.innerHTML = topBanners() + '<div class="empty">No open jobs 🎉</div>'; return; }
   const t = todayISO(), groups = { urgent: [], over: [], today: [], tomorrow: [], week: [], later: [], none: [], hold: [] };
   jobs.forEach(j => {
     const d = j.appt && j.appt.date;
@@ -636,7 +638,7 @@ function renderToday() {
   const fold = groups.none.length ? '<button class="fold" onclick="foldOpen=!foldOpen;store.set(\'rw_fold\',foldOpen);renderToday()"><span><b>Needs scheduling · ' + groups.none.length + '</b>' +
       (notToday ? '<div class="meta" style="color:var(--amber)">' + notToday + ' with no update today</div>' : '<div class="meta">all updated today</div>') + '</span><span class="chev">' + (foldOpen ? '▾' : '▸') + '</span></button>' +
       (foldOpen ? groups.none.sort((a, b) => (Date.parse(a.assigned) || 0) - (Date.parse(b.assigned) || 0)).map(jobRowHtml).join('') : '') : '';
-  el.innerHTML = '<div class="today-head"><h2>Today</h2><div class="meta">' + (todays.length ? todays.length + ' stop' + (todays.length === 1 ? '' : 's') : 'No stops scheduled today') +
+  el.innerHTML = topBanners() + '<div class="today-head"><h2>Today</h2><div class="meta">' + (todays.length ? todays.length + ' stop' + (todays.length === 1 ? '' : 's') : 'No stops scheduled today') +
       (groups.none.length ? ' · ' + groups.none.length + ' to schedule' : '') + '</div></div>' +
     sec('🚨 Urgent — RPOS', groups.urgent) + (next ? heroHtml(next) : '') + routeBtn +
     (rest.length ? '<div class="group">Later today · ' + rest.length + '</div>' + rest.map(jobRowHtml).join('') : '') +
@@ -1074,7 +1076,8 @@ function jobTop(j) {
 function heroHtml(j) {
   const v = visitOf(j.cni) || {}, t = todayISO();
   let k, color, big;
-  if (v.out) { k = 'Visit done'; color = 'var(--green)'; big = 'Ready to close'; }
+  if (j.revisit && !v.in) { k = 'Revisit needed'; color = 'var(--amber)'; big = j.appt && j.appt.date >= t ? (j.appt.date === t ? 'Today' : nice(j.appt.date)) + (j.appt.time ? ' · ' + esc(j.appt.time) : '') : 'Not scheduled'; }
+  else if (v.out) { k = 'Visit done'; color = 'var(--green)'; big = 'Ready to close'; }
   else if (v.in) { k = 'On site'; color = 'var(--green)'; big = 'Since ' + clock(v.in); }
   else if (j.rpos) { k = 'RPOS · urgent'; color = 'var(--red)'; big = 'Go as soon as you can'; }
   else if (j.appt) {
@@ -1088,6 +1091,7 @@ function heroHtml(j) {
       '<div class="meta" style="margin-top:2px">' + esc(j.address || j.loc || j.city || '') + '</div></div>' +
       '<div style="text-align:right;display:flex;flex-direction:column;gap:4px;align-items:flex-end">' + assignedChip(j) + (j.hold && j.appt ? holdChip(j) : '') +
       (j.attempts ? '<span class="chip ' + (j.attempts >= 3 ? 'red' : 'amber') + '">' + j.attempts + ' attempt' + (j.attempts === 1 ? '' : 's') + '</span>' : '') + '</div></div>' +
+    (j.revisit ? '<div class="small" style="margin-top:8px;color:var(--amber)">Last visit ' + esc(md(j.revisit.day)) + ' wasn\'t fixed' + (j.revisit.why ? ': ' + esc(j.revisit.why) : '') + '. Fieldcode still has it open — schedule the next visit and close again after.</div>' : '') +
     '<div id="prog">' + progHtml(j) + '</div></div>';
 }
 // Pinned to the bottom of the ticket screen, always one tap away
@@ -1146,6 +1150,7 @@ function moreMenu(cni) {
     { label: '❗ Call HP / Lenovo or report an issue', fn: () => issueMenu(cni) },
     ph ? { label: '✆ Call', sub: esc(ph), fn: () => { markCall(cni); location.href = 'tel:' + ph.replace(/[^\d+]/g, ''); } } : null,
     { label: '📞 Log contact', sub: attemptsLabel(j.attempts || 0), fn: () => contactMenu(cni) },
+    !session.user.trainee && j.tech === session.user.tech && !j.rpos && !j.nsa && trades && (trades.mates || []).some(m => !/\boff\b/.test(m.why || '')) ? { label: '🔁 Offer to another tech', sub: tradeOut(cni) ? 'offered — tap to see' : 'someone in your metro takes it', fn: () => openTrade(cni) } : null,
     { label: '📅 ' + (j.appt ? 'Reschedule' : 'Schedule'), fn: () => openSchedule(cni) },
     j.hold ? { label: '▶ Remove hold', sub: 'on hold until ' + md(j.hold.until), fn: () => removeHold(cni) }
            : { label: '⏸ Put on hold', sub: 'with a reason and end date', fn: () => openHold(cni) },
@@ -2554,7 +2559,7 @@ let adminTab = store.get('rw_admin_tab', 'dash'), searchQ = '', searchT = null, 
 function adminTabsHtml() {
   const n = fcData ? fcData.tickets.filter(t => t.toDispatch).length : 0;
   const rn = rqData ? rqData.items.length : 0;
-  return '<div class="seg" id="admin-tabs" style="margin:8px 4px 10px">' + [['dash', 'Team'], ['replies', 'Replies' + (rn ? ' · ' + rn : '')], ['fc', 'Dispatch' + (n ? ' · ' + n : '')], ['board', 'Board'], ['metros', 'Metros'], ['inbox', 'Inbox'], ['watch', 'Parts watch'], ['hem', 'HEM'], ['search', 'Search'], ['score', 'Scorecards'], ['pay', 'Pay'], ['exp', 'Expenses'], ['train', 'Training'], ['techs', 'Techs']].map(([k, l]) =>
+  return '<div class="seg" id="admin-tabs" style="margin:8px 4px 10px">' + [['dash', 'Team'], ['replies', 'Replies' + (rn ? ' · ' + rn : '')], ['fc', 'Dispatch' + (n ? ' · ' + n : '')], ['board', 'Board'], ['metros', 'Metros'], ['inbox', 'Inbox'], ['watch', 'Parts watch'], ['hem', 'HEM'], ['search', 'Search'], ['score', 'Scorecards'], ['pay', 'Pay'], ['exp', 'Expenses'], ['train', 'Training'], ['techs', 'Techs'], ['still', 'Still open' + (stillData && stillData.late ? ' · ' + stillData.late : '')]].map(([k, l]) =>
     '<button class="' + (adminTab === k ? 'on' : '') + '" onclick="adminTab=\'' + k + '\';store.set(\'rw_admin_tab\',adminTab);renderAdmin()">' + l + '</button>').join('') + '</div>';
 }
 function renderAdmin() {
@@ -2565,7 +2570,7 @@ function renderAdmin() {
   if (adminTab !== 'fc' && (!fcData || Date.now() - (fcData.loaded || 0) > 120e3)) api('fclist').then(d => {
     d.loaded = Date.now(); fcData = d; const t = $('#admin-tabs'); if (t) t.outerHTML = adminTabsHtml(); }).catch(() => {});
   if (adminTab !== 'replies' && (!rqData || Date.now() - (rqData.loaded || 0) > 600e3)) loadRq().then(() => { const t = $('#admin-tabs'); if (t) t.outerHTML = adminTabsHtml(); }).catch(() => {});
-  const r = { metros: renderMetros, replies: renderRq, dash: renderDash, board: renderBoard, inbox: renderInbox, fc: renderFc, watch: renderWatch, hem: renderHem, search: renderSearch, pay: renderPay, score: renderScores, exp: renderExpenses, train: renderTraining, techs: renderTechs }[adminTab] || renderDash;
+  const r = { metros: renderMetros, replies: renderRq, dash: renderDash, board: renderBoard, inbox: renderInbox, fc: renderFc, watch: renderWatch, hem: renderHem, search: renderSearch, pay: renderPay, score: renderScores, exp: renderExpenses, train: renderTraining, techs: renderTechs, still: renderStill }[adminTab] || renderDash;
   r();
 }
 const jobRow = (r, extra) => '<div class="card job" onclick="openJob(\'' + r.cni + '\')"><div class="row between"><span class="co">' + esc(r.company || 'CNI ' + r.cni) + '</span><b>' + esc(r.tech) + '</b></div>' +
@@ -2619,6 +2624,81 @@ function btnBusy(label) {
   if (!b) return () => {};
   const t = b.innerHTML; b.disabled = true; b.innerHTML = '<span class="spin"></span> ' + label;
   return () => { b.disabled = false; b.innerHTML = t; };
+}
+// Daily briefing (weather / VIP alerts at this tech's visits), from the relay at 6 AM
+let briefing = store.get('rw_brief', null);
+async function loadBriefing() {
+  if (!session || session.user.trainee || (session.user.admin && (!session.user.tech || session.user.tech === 'ADMIN'))) return;
+  try { briefing = (await api('briefing')).briefing; store.set('rw_brief', briefing); renderToday(); } catch (e) {}
+}
+// ── Ticket trade ────────────────────────────────────────────────────────────
+let trades = store.get('rw_trades', null);
+const tradeOut = cni => trades && (trades.outgoing || []).find(t => t.cni === cni && t.status === 'open');
+async function loadTrades() {
+  if (!session || session.user.trainee || (session.user.admin && (!session.user.tech || session.user.tech === 'ADMIN'))) return;
+  try { trades = await api('trades'); store.set('rw_trades', trades); renderToday(); if (view === 'jobs') renderJobsList(); } catch (e) {}
+}
+function topBanners() {
+  let h = '';
+  (trades && trades.incoming || []).forEach(t => {
+    const left = Math.max(0, Math.round((t.at + (trades.hours || 2) * 3600e3 - Date.now()) / 60e3));
+    h += '<div class="card" style="border:2px solid var(--blue);margin-bottom:10px"><div class="row between"><b>🔁 ' + esc(t.fromName) + ' offers you a ticket</b><span class="small">' + (left >= 60 ? Math.floor(left / 60) + 'h ' : '') + (left % 60) + 'm left</span></div>' +
+      '<div style="margin-top:4px">' + esc(t.company || 'CNI ' + t.cni) + (t.city ? ' · ' + esc(t.city) : '') + '</div>' +
+      '<div class="small">CNI ' + esc(t.cni) + (t.device ? ' · ' + esc(t.device) : '') + (t.appt ? ' · scheduled ' + esc(nice(t.appt.date)) + (t.appt.time ? ' ' + esc(t.appt.time) : '') : ' · not scheduled') +
+        (t.to === 'ANY' ? ' · offered to everyone in ' + esc(t.metro || 'your metro') : '') + '</div>' +
+      (t.note ? '<div class="small" style="margin-top:4px">“' + esc(t.note) + '”</div>' : '') +
+      '<div class="row" style="gap:8px;margin-top:10px"><button class="act" style="flex:1" onclick="answerTrade(\'' + t.id + '\',false)">Decline</button>' +
+      '<button class="act primary" style="flex:2" onclick="answerTrade(\'' + t.id + '\',true)">Accept — make it mine</button></div></div>';
+  });
+  if (typeof briefing !== 'undefined' && briefing && briefing.items && briefing.items.length && store.get('rw_brief_hide', '') !== briefing.id)
+    h += '<div class="card" style="border:2px solid var(--amber);margin-bottom:10px"><div class="row between"><b>⚠ ' + esc(briefing.title || 'Heads-up for your visits') + '</b>' +
+      '<button class="icon-btn" aria-label="Hide" onclick="store.set(\'rw_brief_hide\',\'' + esc(briefing.id) + '\');renderToday()">✕</button></div>' +
+      briefing.items.map(i => '<div style="margin-top:8px"><b style="font-size:14px">' + esc(i.title) + '</b><div class="small">' + esc(i.text) + '</div>' +
+        (i.cnis && i.cnis.length ? '<div class="small" style="margin-top:2px">Affects: ' + i.cnis.map(c => '<a href="#" onclick="openJob(\'' + c + '\');return false">' + esc(c) + '</a>').join(', ') + '</div>' : '') + '</div>').join('') + '</div>';
+  return h;
+}
+async function answerTrade(id, accept) {
+  let reason = '';
+  if (!accept) { const r = await ask('Decline this ticket?', { placeholder: 'Reason (optional)', ok: 'Decline' }); if (r === null) return; reason = r || ''; }
+  const done = btnBusy(accept ? 'Taking it…' : 'Declining…');
+  try {
+    await api('tradeanswer', { id, accept, reason });
+    toast(accept ? 'It\'s yours — it\'s on your list now' : 'Declined', 3000);
+    await loadTrades(); if (accept) refresh(false);
+  } catch (e) { done(); toast(e.message, 5000); loadTrades(); }
+}
+async function openTrade(cni) {
+  const j = jobs.find(x => x.cni === cni); if (!j) return;
+  sheet('🔁 Offer CNI ' + esc(cni), '<div id="tr-box"><div class="empty"><span class="spin"></span></div></div>');
+  try { trades = await api('trades'); store.set('rw_trades', trades); } catch (e) { $('#tr-box').innerHTML = '<div class="empty">' + esc(e.message) + '</div>'; return; }
+  const out = tradeOut(cni);
+  if (out) {
+    $('#tr-box').innerHTML = '<div class="card">Offered to <b>' + esc(out.toName) + '</b> at ' + new Date(out.at).toLocaleTimeString([], { hour: 'numeric', minute: '2-digit' }) +
+      '. It stays yours unless someone accepts within ' + (trades.hours || 2) + ' h.' + (out.declined && out.declined.length ? '<div class="small" style="margin-top:4px">Declined by ' + out.declined.length + '</div>' : '') + '</div>' +
+      '<button class="act" style="width:100%;margin-top:10px" onclick="cancelTrade(\'' + out.id + '\')">Cancel the offer</button>';
+    return;
+  }
+  const m = trades.mates || [];
+  if (!m.length) { $('#tr-box').innerHTML = '<div class="empty">No other tech in your metro to offer it to.</div>'; return; }
+  const any = m.filter(x => x.ok).length;
+  $('#tr-box').innerHTML = '<div class="small" style="margin:0 2px 10px">' + esc(j.company || '') + (j.city ? ' · ' + esc(j.city) : '') + '. The first one to accept takes it; it stays yours until then (' + (trades.hours || 2) + ' h).</div>' +
+    '<label class="card row" style="gap:10px;margin-bottom:8px;' + (any ? '' : 'opacity:.5') + '"><input type="radio" name="tr-to" value="ANY"' + (any ? ' checked' : ' disabled') + ' style="width:20px;height:20px"><span><b>Anyone in my metro</b><br><span class="small">' + any + ' of ' + m.length + ' can take it</span></span></label>' +
+    m.map(x => '<label class="card row" style="gap:10px;margin-bottom:8px;' + (x.ok ? '' : 'opacity:.5') + '"><input type="radio" name="tr-to" value="' + esc(x.tech) + '"' + (x.ok ? '' : ' disabled') + ' style="width:20px;height:20px"><span><b>' + esc(x.name) + '</b><br><span class="small">' + (x.ok ? x.open + ' open' : 'Can\'t take it — ' + esc(x.why)) + '</span></span></label>').join('') +
+    '<label class="f"><span>Why (they\'ll see this)</span><textarea class="in" id="tr-note" placeholder="e.g. closer to their route, I\'m out Thursday"></textarea></label>' +
+    '<button class="act primary" style="width:100%;padding:14px;font-size:16px" onclick="sendTrade(\'' + cni + '\')"' + (any ? '' : ' disabled') + '>Send offer</button>';
+}
+async function sendTrade(cni) {
+  const pick = document.querySelector('input[name="tr-to"]:checked');
+  if (!pick) { toast('Pick who to offer it to'); return; }
+  const done = btnBusy('Sending…');
+  try {
+    await api('tradeoffer', { cni, to: pick.value, note: $('#tr-note').value.trim() });
+    closeSheet(); toast('Offered — you\'ll get a notification when someone answers', 3500); loadTrades();
+  } catch (e) { done(); toast(e.message, 6000); }
+}
+async function cancelTrade(id) {
+  const done = btnBusy('Cancelling…');
+  try { await api('tradecancel', { id }); closeSheet(); toast('Offer cancelled'); loadTrades(); } catch (e) { done(); toast(e.message, 5000); }
 }
 function rosterTechs() { return (rosterData && rosterData.techs) || []; }
 function techForm(row) {
@@ -2771,6 +2851,34 @@ async function metroSave(row, back) {
 }
 // New / renamed techs in the tech picker at the top
 function refreshTechList() { api('login').then(j => { if (j.techs && j.techs.length) { session.techs = j.techs; store.set('rw_session', session); fillTechs(); } }).catch(() => {}); }
+
+// ── Admin → Still open: a closure form is in, but Fieldcode still has the ticket open ──
+let stillData = null;
+async function renderStill() {
+  const box = $('#admin-body');
+  if (!stillData) box.innerHTML = '<div class="empty"><span class="spin"></span></div>'; else drawStill();
+  try {
+    const r = await api('stillopen');
+    stillData = r; stillData.late = r.items.filter(i => i.ok && i.hours >= 24).length;
+    drawStill(); const tb = $('#admin-tabs'); if (tb) tb.outerHTML = adminTabsHtml();
+  } catch (e) { if (!stillData) box.innerHTML = '<div class="empty">' + esc(e.message) + '</div>'; }
+}
+function drawStill() {
+  const d = stillData, box = $('#admin-body'); if (!d || !box || adminTab !== 'still') return;
+  const age = h => h == null ? '' : h < 24 ? h + 'h ago' : Math.floor(h / 24) + 'd ' + (h % 24) + 'h ago';
+  const row = i => '<div class="card job" onclick="openClosureView(\'' + i.cni + '\')"><div class="row between" style="gap:8px"><span class="co">' + esc(i.company || 'CNI ' + i.cni) + '</span>' +
+    '<span class="chip ' + (i.ok ? (i.hours >= 24 ? 'red' : 'amber') : 'amber') + '">closed ' + age(i.hours) + '</span></div>' +
+    '<div class="small">CNI ' + esc(i.cni) + (i.wo ? ' · ' + esc(i.wo) : '') + (i.city ? ' · ' + esc(i.city) : '') + ' · <b>' + esc(i.tech || '?') + '</b> · Fieldcode: ' + esc(i.status || 'open') +
+      (i.visits > 1 ? ' · ' + i.visits + ' visits' : '') + '</div>' + (i.why ? '<div class="small" style="margin-top:2px">' + esc(i.why) + '</div>' : '') + '</div>';
+  const fixed = d.items.filter(i => i.ok), revisit = d.items.filter(i => !i.ok);
+  box.innerHTML = (d.note ? '<div class="card small">' + esc(d.note) + '</div>' : '') +
+    '<div class="sec"><h3>Fixed — Fieldcode report not filed · ' + fixed.length + '</h3></div>' +
+    '<div class="small" style="margin:-4px 4px 8px">Not invoiced until it\'s closed in Fieldcode. Admin chat is pinged once one is 24 h old.</div>' +
+    (fixed.length ? fixed.map(row).join('') : '<div class="empty" style="padding:14px">None</div>') +
+    '<div class="sec"><h3>Not fixed — revisit pending · ' + revisit.length + '</h3></div>' +
+    '<div class="small" style="margin:-4px 4px 8px">Back on the tech\'s list marked ↻ Revisit.</div>' +
+    (revisit.length ? revisit.map(row).join('') : '<div class="empty" style="padding:14px">None</div>');
+}
 
 let dashFilter = 'attn', dashOpen = null, dashData = null;
 async function renderDash() {
