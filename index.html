@@ -305,7 +305,7 @@
 const API = 'https://script.google.com/macros/s/AKfycbwBvMfaJCj-UDoE-Oa9jEcIYxy4XIT2v9hFHJ-kqkEHOs8afDBxL9KZiufacb1gVsATlQ/exec';
 const MAPS_KEY = 'AIzaSyBvtDmQkxaYjYffIyJYYH7I0waSvuKF3Eg';
 const AUTO_REFRESH_MIN = 5;
-const APP_VERSION = '3.87';
+const APP_VERSION = '3.89';
 const VAPID_PUBLIC = 'BP2C2HFEMyUFpKCzr7F5zXXF8RI12OnaS-eZohOoQmsoIXI3K9mclMpeti1Ey6-SpcI04Lp-SSR6rOHt0be9Q3E';   // phone notifications (the private half lives in the rewind-push worker)
 
 // ── Small helpers ─────────────────────────────────────────────────────────
@@ -370,7 +370,7 @@ async function api(op, extra) {
   if (j && !j.ok && (j.lost || j.error === 'bad secret')) j = { ok: false, retry: true, error: 'The server didn\'t get the request — try again' };
   if (j.auth) { logout(); throw new Error(j.error || 'Signed out'); }
   if (!j.ok) throw Object.assign(new Error(j.error || 'Something went wrong'), { retry: !!j.retry, hem: !!j.hem, url: j.url });
-  if (!READ_OPS.has(op)) cfSkipUntil = Date.now() + 3 * 60e3;   // after a change, read from the relay for 3 min
+  if (!READ_OPS.has(op)) { cfSkipUntil = Date.now() + 3 * 60e3; lastWriteAt = Date.now(); }   // after a change: Cloudflare only once its copy is newer
   return j;
 }
 // Job list and parts come from the Cloudflare copy (fast). The relay answers when the copy is older than
@@ -379,15 +379,20 @@ const CF_API = 'https://rewind-api.jiho-yun.workers.dev';
 const CF_MAX_AGE = 6 * 60e3;
 const READ_OPS = new Set(['login', 'jobs', 'parts', 'notifs', 'details', 'detailsall', 'schema', 'pay', 'closed', 'dashboard',
   'search', 'scorecards', 'inbox', 'tutorialget', 'tutorialstatus', 'fclist', 'fcticket', 'fccard', 'replyqueue', 'mileagelist', 'metros', 'receipts', 'partswatch']);
-let cfSkipUntil = 0, lastNotifPoll = 0;
+let cfSkipUntil = 0, lastNotifPoll = 0, lastWriteAt = 0, cfAge = 0;
+// Right after this phone changed something, the Cloudflare copy is still used as soon as it was synced after
+// the change (the relay syncs every minute); before that the relay answers. Same 6-minute freshness rule.
 async function fastApi(op, extra) {
-  if (session && session.pin && Date.now() > cfSkipUntil) {
+  if (session && session.pin) {
     const ctl = new AbortController(), t = setTimeout(() => ctl.abort(), 4000);
     try {
       const res = await fetch(CF_API + '/app', { method: 'POST', signal: ctl.signal,
         body: JSON.stringify(Object.assign({ op }, extra || {}, { pin: session.pin })) });
       const j = await res.json();
-      if (j.ok && j.at && Date.now() - Date.parse(j.at) < CF_MAX_AGE) return j;
+      if (j.ok && j.at) {
+        const at = Date.parse(j.at); cfAge = Date.now() - at;
+        if (cfAge < CF_MAX_AGE && (Date.now() > cfSkipUntil || at > lastWriteAt + 5000)) return j;
+      }
     } catch (e) {} finally { clearTimeout(t); }
   }
   return api(op, extra);
@@ -454,12 +459,24 @@ function start() {
   if (pushSupported() && Notification.permission === 'granted') enablePush(true);   // keep the subscription fresh
   clearInterval(start.t); start.t = setInterval(() => { if (!document.hidden) refresh(); }, AUTO_REFRESH_MIN * 60e3);
 }
-function pickTech(t) { techFilter = t; store.set('rw_tech', t); parts = null; refresh(true); if (view === 'admin' && adminTab === 'pay') renderPay(); }
+// Admin tech switch: show that tech's jobs at once (from the all-techs list or the last copy on this phone),
+// then refresh quietly in the background
+let allJobsCache = null, partsFor = null;
+function pickTech(t) {
+  techFilter = t; store.set('rw_tech', t);
+  const own = store.get('rw_jobs_' + session.user.name + '_' + t, null);
+  const fromAll = allJobsCache && Date.now() - allJobsCache.t < 10 * 60e3 ? (t === 'ALL' ? allJobsCache.jobs : allJobsCache.jobs.filter(j => j.tech === t)) : null;
+  if (fromAll || own) { jobs = fromAll || own.jobs; render(); }
+  const ap = store.get('rw_parts_' + session.user.name + '_' + t, null);
+  parts = ap; if (ap && view === 'parts') renderParts();
+  refresh(false);
+  if (view === 'admin' && adminTab === 'pay') renderPay();
+}
 
 async function refresh(loud) {
   if (!session) return;
   stamp('<span class="spin"></span> Updating…');
-  if (view === 'parts' || parts === null || loud) loadParts();       // in parallel with the job list
+  if (view === 'parts' || parts === null || loud || partsFor !== techFilter) { partsFor = techFilter; loadParts(); }       // in parallel with the job list
   try {
     const j = await fastApi('jobs', { tech: techFilter });
     jobs = j.jobs.filter(x => !pendingClose.has(x.cni)); lastAt = j.at; offline = false;
@@ -471,6 +488,9 @@ async function refresh(loud) {
     flushQueue();
     setUnread(j.unread);
     store.set('rw_jobs_' + session.user.name + '_' + techFilter, { jobs, at: lastAt });
+    if (session.user.admin && techFilter === 'ALL') allJobsCache = { t: Date.now(), jobs };
+    if (session.user.admin && techFilter !== 'ALL' && (!allJobsCache || Date.now() - allJobsCache.t > 5 * 60e3))   // keep the all-techs list warm for instant switching
+      fastApi('jobs', { tech: 'ALL' }).then(a => { allJobsCache = { t: Date.now(), jobs: a.jobs }; }).catch(() => {});
     render();
     if (loud) toast('Up to date');
     setTimeout(prefetchDetails, 1500);
@@ -488,6 +508,10 @@ function stamp(html) {
   s.className = offline ? 'offline' : '';
   s.textContent = (offline ? 'Offline — showing jobs from ' : 'Updated ') + when + ' · ' + jobs.length + ' open job' + (jobs.length === 1 ? '' : 's') +
     (queued ? ' · 📴 ' + queued + ' waiting to send' : '') + ' · v' + APP_VERSION;
+  if (session && session.user && session.user.admin && cfAge > CF_MAX_AGE && !offline) {
+    s.className = 'offline';
+    s.textContent += ' · ⚠ Cloudflare copy is ' + Math.round(cfAge / 60e3) + ' min old — the relay sync may be stuck (app is slower until it catches up)';
+  }
 }
 
 // ── Views ─────────────────────────────────────────────────────────────────
@@ -1842,7 +1866,7 @@ async function loadParts() {
   if (!session) return;
   const el = $('#view-parts');
   if (parts === null) el.innerHTML = '<div class="empty"><span class="spin"></span> Checking FedEx…</div>';
-  try { parts = (await fastApi('parts', { tech: techFilter })).parts; store.set('rw_parts_' + session.user.name, parts); }
+  try { parts = (await fastApi('parts', { tech: techFilter })).parts; store.set('rw_parts_' + session.user.name, parts); store.set('rw_parts_' + session.user.name + '_' + techFilter, parts); }
   catch (e) { parts = parts || store.get('rw_parts_' + session.user.name, []); if (!offline) toast(e.message, 4000); }
   renderParts();
 }
@@ -2530,7 +2554,7 @@ let adminTab = store.get('rw_admin_tab', 'dash'), searchQ = '', searchT = null, 
 function adminTabsHtml() {
   const n = fcData ? fcData.tickets.filter(t => t.toDispatch).length : 0;
   const rn = rqData ? rqData.items.length : 0;
-  return '<div class="seg" id="admin-tabs" style="margin:8px 4px 10px">' + [['dash', 'Team'], ['replies', 'Replies' + (rn ? ' · ' + rn : '')], ['fc', 'Dispatch' + (n ? ' · ' + n : '')], ['board', 'Board'], ['metros', 'Metros'], ['inbox', 'Inbox'], ['watch', 'Parts watch'], ['hem', 'HEM'], ['search', 'Search'], ['score', 'Scorecards'], ['pay', 'Pay'], ['exp', 'Expenses'], ['train', 'Training']].map(([k, l]) =>
+  return '<div class="seg" id="admin-tabs" style="margin:8px 4px 10px">' + [['dash', 'Team'], ['replies', 'Replies' + (rn ? ' · ' + rn : '')], ['fc', 'Dispatch' + (n ? ' · ' + n : '')], ['board', 'Board'], ['metros', 'Metros'], ['inbox', 'Inbox'], ['watch', 'Parts watch'], ['hem', 'HEM'], ['search', 'Search'], ['score', 'Scorecards'], ['pay', 'Pay'], ['exp', 'Expenses'], ['train', 'Training'], ['techs', 'Techs']].map(([k, l]) =>
     '<button class="' + (adminTab === k ? 'on' : '') + '" onclick="adminTab=\'' + k + '\';store.set(\'rw_admin_tab\',adminTab);renderAdmin()">' + l + '</button>').join('') + '</div>';
 }
 function renderAdmin() {
@@ -2541,17 +2565,209 @@ function renderAdmin() {
   if (adminTab !== 'fc' && (!fcData || Date.now() - (fcData.loaded || 0) > 120e3)) api('fclist').then(d => {
     d.loaded = Date.now(); fcData = d; const t = $('#admin-tabs'); if (t) t.outerHTML = adminTabsHtml(); }).catch(() => {});
   if (adminTab !== 'replies' && (!rqData || Date.now() - (rqData.loaded || 0) > 600e3)) loadRq().then(() => { const t = $('#admin-tabs'); if (t) t.outerHTML = adminTabsHtml(); }).catch(() => {});
-  const r = { metros: renderMetros, replies: renderRq, dash: renderDash, board: renderBoard, inbox: renderInbox, fc: renderFc, watch: renderWatch, hem: renderHem, search: renderSearch, pay: renderPay, score: renderScores, exp: renderExpenses, train: renderTraining }[adminTab] || renderDash;
+  const r = { metros: renderMetros, replies: renderRq, dash: renderDash, board: renderBoard, inbox: renderInbox, fc: renderFc, watch: renderWatch, hem: renderHem, search: renderSearch, pay: renderPay, score: renderScores, exp: renderExpenses, train: renderTraining, techs: renderTechs }[adminTab] || renderDash;
   r();
 }
 const jobRow = (r, extra) => '<div class="card job" onclick="openJob(\'' + r.cni + '\')"><div class="row between"><span class="co">' + esc(r.company || 'CNI ' + r.cni) + '</span><b>' + esc(r.tech) + '</b></div>' +
   '<div class="small">CNI ' + esc(r.cni) + (r.city ? ' · ' + esc(r.city) : '') + (extra ? ' · ' + extra : '') + '</div></div>';
+// ── Admin → Techs: the roster (who works where). Saved to the Techs / Metros tabs; the relay,
+// routing, pay, invoices and the userscripts all read it, so adding a tech needs no code change.
+let rosterData = null, rosterTab = 'techs', rosterShowOff = false;
+async function renderTechs() {
+  const box = $('#admin-body');
+  if (!rosterData) box.innerHTML = '<div class="empty"><span class="spin"></span></div>'; else drawTechs();
+  try { rosterData = await api('roster'); drawTechs(); }
+  catch (e) { if (!rosterData) box.innerHTML = '<div class="empty">' + esc(e.message) + '</div>'; }
+}
+function drawTechs() {
+  const d = rosterData, box = $('#admin-body'); if (!d || !box || adminTab !== 'techs') return;
+  const head = '<div class="row between" style="gap:8px;margin:0 2px 10px;flex-wrap:wrap"><div class="seg">' +
+    '<button class="' + (rosterTab === 'techs' ? 'on' : '') + '" onclick="rosterTab=\'techs\';drawTechs()">Techs · ' + d.techs.filter(t => t.active).length + '</button>' +
+    '<button class="' + (rosterTab === 'metros' ? 'on' : '') + '" onclick="rosterTab=\'metros\';drawTechs()">Metros · ' + d.metros.filter(m => m.active).length + '</button></div>' +
+    (rosterTab === 'techs' ? '<button class="act primary" onclick="techForm(0)">+ Add tech</button>' : '<button class="act primary" onclick="metroForm(0)">+ Add metro</button>') + '</div>';
+  if (rosterTab === 'metros') {
+    box.innerHTML = head + d.metros.map(m => {
+      const n = d.techs.filter(t => t.active && t.metro === m.name);
+      return '<div class="card job" onclick="metroForm(' + m.row + ')"><div class="row between"><b>' + esc(m.name) + '</b><span class="small">' + esc(m.state) + (m.active ? '' : ' · inactive') + '</span></div>' +
+        '<div class="small">' + (m.zipsText ? 'Zips ' + esc(m.zipsText) : 'Whole state') + (m.cities.length ? ' · ' + m.cities.length + ' cities' : '') + '</div>' +
+        '<div class="small" style="margin-top:2px">' + (n.length ? n.map(t => esc(t.name) + ' (' + esc(t.code) + ')').join(', ') : '<span style="color:var(--amber)">No tech yet</span>') + '</div></div>';
+    }).join('') + '<div class="small" style="margin:10px 4px">A metro with zips is checked before a whole-state metro in the same state. Tickets outside every metro go to the owners.</div>';
+    return;
+  }
+  const act = d.techs.filter(t => t.active), off = d.techs.filter(t => !t.active);
+  const groups = {};
+  act.forEach(t => (groups[t.metro || 'No metro'] = groups[t.metro || 'No metro'] || []).push(t));
+  const card = t => '<div class="card job" onclick="techForm(' + t.row + ')"><div class="row between" style="gap:8px"><b>' + esc(t.name) + '</b><span class="chip">' + esc(t.code) + '</span></div>' +
+    '<div class="small">' + esc(t.emails.join(', ')) + (t.phone ? ' · ' + esc(t.phone) : '') + '</div>' +
+    '<div style="display:flex;flex-wrap:wrap;gap:4px;margin-top:6px">' +
+      (t.active ? (t.login ? '<span class="chip green">app login</span>' : '<span class="chip amber">no login</span>') : '') +
+      (t.active ? '<span class="chip">' + t.open + ' open</span>' : '') +
+      (t.off ? '<span class="chip red">off' + (/^\d{4}-/.test(t.offUntil) ? ' until ' + esc(md(t.offUntil)) : '') + '</span>' : '') +
+      (t.company ? '<span class="chip">' + esc(t.company) + '</span>' : '') +
+      (t.preferUpTo != null ? '<span class="chip blue">first pick ≤ ' + t.preferUpTo + '</span>' : '') +
+      (t.maxOpen != null ? '<span class="chip">max ' + t.maxOpen + '</span>' : '') +
+      (t.center ? '<span class="chip">≤ ' + (t.maxMiles || 15) + ' mi of home</span>' : '') +
+      (!t.auto ? '<span class="chip">hand-assign only</span>' : '') + (t.nsa ? '<span class="chip">NSA</span>' : '') +
+      (t.active && !t.chat ? '<span class="chip amber">no Teams chat</span>' : '') + '</div></div>';
+  box.innerHTML = head + Object.keys(groups).sort().map(g => '<div class="sec"><h3>' + esc(g) + '</h3></div>' + groups[g].map(card).join('')).join('') +
+    (off.length ? '<div class="small" style="margin:14px 4px;cursor:pointer;color:var(--accent)" onclick="rosterShowOff=!rosterShowOff;drawTechs()">' + (rosterShowOff ? 'Hide' : 'Show') + ' ' + off.length + ' inactive</div>' +
+      (rosterShowOff ? off.map(card).join('') : '') : '');
+}
+function rosterTechs() { return (rosterData && rosterData.techs) || []; }
+function techForm(row) {
+  const d = rosterData, t = row ? d.techs.find(x => x.row === row) : { active: true, auto: true, maps: true, emails: [], aliases: [], nsaStates: [] };
+  if (!t) return;
+  const f = (k, label, val, ph, type) => '<label class="f"><span>' + label + '</span><input class="in" id="tf_' + k + '" type="' + (type || 'text') + '" value="' + esc(val == null ? '' : val) + '" placeholder="' + esc(ph || '') + '"></label>';
+  const chk = (k, label, on, hint) => '<label class="row" style="gap:10px;margin:0 2px 12px;align-items:flex-start"><input type="checkbox" id="tf_' + k + '"' + (on ? ' checked' : '') + ' style="width:20px;height:20px;margin-top:2px"><span><b style="font-weight:600">' + label + '</b>' + (hint ? '<br><span class="small">' + hint + '</span>' : '') + '</span></label>';
+  const metroOpts = d.metros.filter(m => m.active || m.name === t.metro).map(m => '<option' + (m.name === t.metro ? ' selected' : '') + '>' + esc(m.name) + '</option>').join('');
+  sheet(row ? esc(t.name) : 'Add tech',
+    '<div id="tf">' +
+    f('name', 'Name <i>*</i>', t.name, 'First Last') +
+    '<div class="row" style="gap:10px"><div style="flex:1">' + f('code', 'Code <i>*</i>', t.code, 'e.g. JD') + '</div>' +
+      '<div style="flex:2"><label class="f"><span>Metro</span><select class="in" id="tf_metro"><option value="">— none —</option>' + metroOpts + '</select></label></div></div>' +
+    '<div class="small" style="margin:-6px 2px 12px"><a href="#" onclick="metroForm(0, true);return false">+ New metro</a></div>' +
+    f('emails', 'Email(s) <i>*</i>', (t.emails || []).join(', '), 'name@gmail.com — more than one: separate with commas') +
+    f('phone', 'Phone', t.phone, '(555) 555-0100', 'tel') +
+    f('chat', 'Teams chat name', t.chat, 'Name - Metro') +
+    f('company', 'Company', t.company, 'Only for a company with several techs (they share one code)') +
+    chk('auto', 'Gets tickets automatically', t.auto !== false, 'Off = suggested never, assign by hand') +
+    chk('maps', 'Google Maps lists', t.maps !== false, 'Off = app only') +
+    chk('nsa', 'Gets NSA jobs in this metro', !!t.nsa) +
+    '<details style="margin:4px 2px 12px"><summary class="small" style="cursor:pointer">Routing rules and more</summary><div style="margin-top:10px">' +
+      f('preferUpTo', 'First pick up to (open jobs)', t.preferUpTo, 'e.g. 12 — gets the metro\'s tickets first until this many', 'number') +
+      f('maxOpen', 'Max open jobs', t.maxOpen, 'stop new tickets at this many', 'number') +
+      f('weight', 'Each open job counts as', t.weight, '1.5 for half days', 'number') +
+      f('center', 'Only near this address', t.center, 'home address') + f('maxMiles', 'Within miles', t.maxMiles, '15', 'number') +
+      f('offUntil', 'Off until', t.offUntil, 'YYYY-MM-DD, or "indefinitely"') +
+      f('nsaStates', 'All NSA jobs in states', (t.nsaStates || []).join(', '), 'e.g. CO') +
+      f('aliases', 'Other codes (old tickets)', (t.aliases || []).join(', '), '') +
+      f('notes', 'Notes', t.notes, '') + '</div></details>' +
+    '<button class="act primary" style="width:100%;padding:14px;font-size:16px" onclick="techSave(' + (row || 0) + ')">' + (row ? 'Save' : 'Add tech and make their login') + '</button>' +
+    (row && t.active ? '<div class="row" style="gap:8px;margin-top:10px"><button class="act" style="flex:1" onclick="techLogin(' + row + ')">New login code</button>' +
+      '<button class="act" style="flex:1;color:var(--red)" onclick="techOffForm(' + row + ')">Deactivate</button></div>' : '') +
+    (row && !t.active ? '<button class="act" style="width:100%;margin-top:10px" onclick="techReactivate(' + row + ')">Reactivate</button>' : '') +
+    '</div>');
+  if (!row) {
+    const nm = $('#tf_name'), cd = $('#tf_code'), ch = $('#tf_chat'), mt = $('#tf_metro');
+    const sugg = () => {
+      if (!cd.dataset.touched) {
+        const w = nm.value.trim().split(/\s+/).filter(Boolean), used = new Set(rosterTechs().map(x => x.code));
+        let c = w.length > 1 ? (w[0][0] + w[w.length - 1][0]).toUpperCase() : (w[0] || '').slice(0, 2).toUpperCase();
+        if (used.has(c) && w.length > 1) c = (w[0][0] + w[w.length - 1].slice(0, 2)).toUpperCase();
+        cd.value = c.replace(/[^A-Z]/g, '');
+      }
+      if (!ch.dataset.touched) ch.value = nm.value.trim() + (mt.value ? ' - ' + mt.value : '');
+    };
+    nm.oninput = sugg; mt.onchange = sugg; cd.oninput = () => { cd.dataset.touched = 1; }; ch.oninput = () => { ch.dataset.touched = 1; };
+  }
+}
+function techFormValues() {
+  const v = k => { const el = $('#tf_' + k); return el ? (el.type === 'checkbox' ? el.checked : el.value.trim()) : ''; };
+  const n = k => v(k) === '' ? null : Number(v(k));
+  return { name: v('name'), code: v('code').toUpperCase(), metro: v('metro'), emails: v('emails'), phone: v('phone'), chat: v('chat'), company: v('company'),
+    auto: v('auto'), maps: v('maps'), nsa: v('nsa'), preferUpTo: n('preferUpTo'), maxOpen: n('maxOpen'), weight: n('weight'), center: v('center'),
+    maxMiles: n('maxMiles'), offUntil: v('offUntil'), nsaStates: v('nsaStates'), aliases: v('aliases'), notes: v('notes'), active: true };
+}
+async function techSave(row) {
+  const tech = techFormValues();
+  if (row) { const old = rosterTechs().find(x => x.row === row); if (old && !old.active) tech.active = false; }
+  try {
+    const r = await api('techsave', { row, tech });
+    rosterData = null; refreshTechList();
+    if (r.login) return techWelcome(tech.name, r.login, r.welcome, r.chat);
+    closeSheet(); toast('Saved'); renderTechs();
+  } catch (e) { toast(e.message, 5000); }
+}
+async function techReactivate(row) {
+  const t = rosterTechs().find(x => x.row === row); if (!t) return;
+  try {
+    const r = await api('techsave', { row, tech: Object.assign({}, t, { emails: t.emails.join(', '), nsaStates: t.nsaStates.join(', '), aliases: t.aliases.join(', '), active: true }) });
+    rosterData = null; refreshTechList();
+    const l = await api('techlogin', { row });
+    techWelcome(t.name, l.login, l.welcome, t.chat);
+  } catch (e) { toast(e.message, 5000); }
+}
+function techWelcome(name, pin, text, chat) {
+  sheet('✅ ' + esc(name) + ' is set up',
+    '<div class="card"><div class="small">App login code</div><div class="mono" style="font-size:32px;font-weight:700;letter-spacing:.08em">' + esc(pin) + '</div>' +
+      '<div class="small" style="margin-top:4px">Shown once here — keep it or send it now. "New login code" makes another.</div></div>' +
+    '<div class="sec"><h3>Welcome text</h3></div><textarea class="in" id="tw-text" style="min-height:190px">' + esc(text) + '</textarea>' +
+    '<button class="act primary" style="width:100%;margin-top:8px" onclick="(()=>{try{navigator.clipboard.writeText($(\'#tw-text\').value);toast(\'Copied\')}catch(e){toast(\'Copy failed\',3000)}})()">📋 Copy text</button>' +
+    '<div class="sec"><h3>Still to do by hand</h3></div><div class="card small" style="line-height:1.6">' +
+      '1. In Teams, make a group chat with them named <b>' + esc(chat || name) + '</b> (exactly), add Nord Claude.<br>' +
+      '2. Their Fieldcode user, if HEM needs one.<br>3. Send them the text above.</div>' +
+    '<button class="act" style="width:100%;margin-top:12px" onclick="closeSheet();renderTechs()">Done</button>');
+}
+async function techLogin(row) {
+  const t = rosterTechs().find(x => x.row === row); if (!t) return;
+  if (t.login && !(await ask('New login code for ' + esc(t.name) + '?', { input: false, note: 'Their current code stops working.', ok: 'Make new code' }))) return;
+  try { const r = await api('techlogin', { row }); rosterData = null; techWelcome(t.name, r.login, r.welcome, t.chat); } catch (e) { toast(e.message, 5000); }
+}
+function techOffForm(row) {
+  const t = rosterTechs().find(x => x.row === row); if (!t) return;
+  const shared = rosterTechs().some(x => x !== t && x.active && x.code === t.code);
+  const others = rosterTechs().filter(x => x.active && x.code !== t.code);
+  const same = others.filter(x => x.metro === t.metro), rest = others.filter(x => x.metro !== t.metro);
+  const opt = x => '<option value="' + esc(x.code) + '">' + esc(x.name) + ' (' + esc(x.code) + (x.metro ? ', ' + esc(x.metro) : '') + ')</option>';
+  sheet('Deactivate ' + esc(t.name),
+    '<div class="card small" style="line-height:1.6">Their app login is removed and they stop getting tickets. Their emails stay on file, so old closures, pay and invoices still count as theirs.</div>' +
+    (shared ? '<div class="card small">' + esc(t.code) + ' stays with the rest of ' + esc(t.company || 'the company') + ', so no tickets move.</div>'
+      : '<label class="f"><span>Move their ' + t.open + ' open ticket' + (t.open === 1 ? '' : 's') + ' to</span><select class="in" id="to-tech">' +
+        (same.length ? '<optgroup label="' + esc(t.metro || '') + '">' + same.map(opt).join('') + '</optgroup>' : '') + '<optgroup label="Everyone">' + rest.map(opt).join('') + '</optgroup>' +
+        '<option value="OWN">Owners</option><option value="">Leave them (move by hand)</option></select></label>' +
+        '<div class="small" style="margin:-6px 2px 12px">Moves them in our app and lists only. Fieldcode isn\'t changed, and no one is emailed.</div>') +
+    '<button class="act primary" style="width:100%;padding:14px;background:var(--red);border-color:var(--red)" onclick="techOff(' + row + ')">Deactivate ' + esc(t.name.split(' ')[0]) + '</button>');
+}
+async function techOff(row) {
+  const to = $('#to-tech') ? $('#to-tech').value : '';
+  try {
+    const r = await api('techoff', { row, moveTo: to });
+    rosterData = null; refreshTechList(); closeSheet();
+    toast('Deactivated' + (r.moved && r.moved.length ? ' · ' + r.moved.length + ' ticket' + (r.moved.length === 1 ? '' : 's') + ' moved to ' + to : ''), 4000);
+    renderTechs();
+  } catch (e) { toast(e.message, 5000); }
+}
+function metroForm(row, fromTech) {
+  const m = row ? rosterData.metros.find(x => x.row === row) : { active: true, cities: [] };
+  if (!m) return;
+  const keep = fromTech ? techFormValues() : null;
+  const f = (k, label, val, ph) => '<label class="f"><span>' + label + '</span><input class="in" id="mf_' + k + '" value="' + esc(val == null ? '' : val) + '" placeholder="' + esc(ph || '') + '"></label>';
+  sheet(row ? esc(m.name) : 'Add metro',
+    f('name', 'Metro name <i>*</i>', m.name, 'e.g. Jacksonville') + f('state', 'State <i>*</i>', m.state, 'FL') +
+    f('zips', 'Zips', m.zipsText, '32000-32299, 32300 — blank = the whole state') +
+    '<div class="small" style="margin:-6px 2px 12px">Ranges of 5-digit zips, or 3-digit prefixes (320-322 = 32000–32299).</div>' +
+    '<label class="f"><span>Cities (when a ticket has no zip)</span><textarea class="in" id="mf_cities" placeholder="jacksonville, orange park, ponte vedra">' + esc((m.cities || []).join(', ')) + '</textarea></label>' +
+    f('tz', 'Time zone', m.tz, 'blank = from the state') + f('market', 'Market share name', m.market, 'only if the market script calls it something else') +
+    (row ? '<label class="row" style="gap:10px;margin:0 2px 12px"><input type="checkbox" id="mf_active"' + (m.active ? ' checked' : '') + ' style="width:20px;height:20px"><b style="font-weight:600">Active</b></label>' : '') +
+    '<button class="act primary" style="width:100%;padding:14px;font-size:16px" onclick="metroSave(' + (row || 0) + ',' + (keep ? 'true' : 'false') + ')">' + (row ? 'Save' : 'Add metro') + '</button>');
+  metroForm.keep = keep;
+}
+async function metroSave(row, back) {
+  const v = k => { const el = $('#mf_' + k); return el ? el.value.trim() : ''; };
+  const metro = { name: v('name'), state: v('state').toUpperCase(), zips: v('zips'), cities: v('cities'), tz: v('tz'), market: v('market'), active: $('#mf_active') ? $('#mf_active').checked : true };
+  try {
+    await api('metrosave', { row, metro });
+    rosterData = await api('roster');
+    if (back && metroForm.keep) {                       // back to the tech being added, with the new metro picked
+      const k = metroForm.keep; techForm(0);
+      Object.keys(k).forEach(x => { const el = $('#tf_' + x); if (!el) return; if (el.type === 'checkbox') el.checked = !!k[x]; else el.value = k[x] == null ? '' : k[x]; });
+      $('#tf_metro').value = metro.name; $('#tf_chat').value = (k.name || '') + ' - ' + metro.name;
+      return;
+    }
+    closeSheet(); toast('Saved'); rosterTab = 'metros'; drawTechs();
+  } catch (e) { toast(e.message, 5000); }
+}
+// New / renamed techs in the tech picker at the top
+function refreshTechList() { api('login').then(j => { if (j.techs && j.techs.length) { session.techs = j.techs; store.set('rw_session', session); fillTechs(); } }).catch(() => {}); }
+
 let dashFilter = 'attn', dashOpen = null, dashData = null;
 async function renderDash() {
   const box = $('#admin-body');
-  if (!dashData) box.innerHTML = '<div class="empty"><span class="spin"></span></div>';
+  if (!dashData) dashData = store.get('rw_dash', null);
+  if (dashData) drawDash(); else box.innerHTML = '<div class="empty"><span class="spin"></span></div>';
   try {
     const d = dashData = await api('dashboard');
+    store.set('rw_dash', d);
     drawDash();
   } catch (e) { if (!dashData) box.innerHTML = '<div class="empty">' + esc(e.message) + '</div>'; }
 }
