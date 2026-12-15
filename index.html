@@ -305,7 +305,7 @@
 const API = 'https://script.google.com/macros/s/AKfycbwBvMfaJCj-UDoE-Oa9jEcIYxy4XIT2v9hFHJ-kqkEHOs8afDBxL9KZiufacb1gVsATlQ/exec';
 const MAPS_KEY = 'AIzaSyBvtDmQkxaYjYffIyJYYH7I0waSvuKF3Eg';
 const AUTO_REFRESH_MIN = 5;
-const APP_VERSION = '3.96';
+const APP_VERSION = '3.97';
 const VAPID_PUBLIC = 'BP2C2HFEMyUFpKCzr7F5zXXF8RI12OnaS-eZohOoQmsoIXI3K9mclMpeti1Ey6-SpcI04Lp-SSR6rOHt0be9Q3E';   // phone notifications (the private half lives in the rewind-push worker)
 
 // ── Small helpers ─────────────────────────────────────────────────────────
@@ -591,7 +591,7 @@ function jobRowHtml(j) {
     '<div class="meta">' + esc(jobSub(j)) + '</div>' + (flags ? '<div style="margin-top:4px">' + flags + '</div>' : '') + '</div><span class="chev">›</span></div>';
 }
 function onMyWay(cni) { store.set('rw_onway_' + cni, todayISO()); sendUpdate(cni, 'onway'); const f = $('#job-foot'); const j = jobs.find(x => x.cni === cni); if (f && j) f.outerHTML = jobFoot(j); }
-function heroHtml(j, link) {
+function heroHtmlOld(j) {
   const part = (j.parts || [])[0];
   return '<div class="hero" onclick="if(!event.target.closest(\'a,button\'))openJob(\'' + j.cni + '\')">' +
     '<div class="kicker">NEXT STOP</div>' +
@@ -1073,7 +1073,7 @@ function jobTop(j) {
     '<div class="sec"><h3>Full ticket</h3></div>';
 }
 // Top of the ticket: where it stands now, when, where, and the five steps as bars
-function heroHtml(j) {
+function heroHtml(j, link) {
   const v = visitOf(j.cni) || {}, t = todayISO();
   let k, color, big;
   if (j.revisit && !v.in) { k = 'Revisit needed'; color = 'var(--amber)'; big = j.appt && j.appt.date >= t ? (j.appt.date === t ? 'Today' : nice(j.appt.date)) + (j.appt.time ? ' · ' + esc(j.appt.time) : '') : 'Not scheduled'; }
