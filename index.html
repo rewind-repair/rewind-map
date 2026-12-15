@@ -305,7 +305,7 @@
 const API = 'https://script.google.com/macros/s/AKfycbwBvMfaJCj-UDoE-Oa9jEcIYxy4XIT2v9hFHJ-kqkEHOs8afDBxL9KZiufacb1gVsATlQ/exec';
 const MAPS_KEY = 'AIzaSyBvtDmQkxaYjYffIyJYYH7I0waSvuKF3Eg';
 const AUTO_REFRESH_MIN = 5;
-const APP_VERSION = '3.89';
+const APP_VERSION = '3.90';
 const VAPID_PUBLIC = 'BP2C2HFEMyUFpKCzr7F5zXXF8RI12OnaS-eZohOoQmsoIXI3K9mclMpeti1Ey6-SpcI04Lp-SSR6rOHt0be9Q3E';   // phone notifications (the private half lives in the rewind-push worker)
 
 // ── Small helpers ─────────────────────────────────────────────────────────
@@ -2613,6 +2613,13 @@ function drawTechs() {
     (off.length ? '<div class="small" style="margin:14px 4px;cursor:pointer;color:var(--accent)" onclick="rosterShowOff=!rosterShowOff;drawTechs()">' + (rosterShowOff ? 'Hide' : 'Show') + ' ' + off.length + ' inactive</div>' +
       (rosterShowOff ? off.map(card).join('') : '') : '');
 }
+// The clicked button shows it's working and can't be pressed twice; returns a function that puts it back
+function btnBusy(label) {
+  const b = window.event && window.event.target && window.event.target.closest && window.event.target.closest('button');
+  if (!b) return () => {};
+  const t = b.innerHTML; b.disabled = true; b.innerHTML = '<span class="spin"></span> ' + label;
+  return () => { b.disabled = false; b.innerHTML = t; };
+}
 function rosterTechs() { return (rosterData && rosterData.techs) || []; }
 function techForm(row) {
   const d = rosterData, t = row ? d.techs.find(x => x.row === row) : { active: true, auto: true, maps: true, emails: [], aliases: [], nsaStates: [] };
@@ -2671,21 +2678,23 @@ function techFormValues() {
 async function techSave(row) {
   const tech = techFormValues();
   if (row) { const old = rosterTechs().find(x => x.row === row); if (old && !old.active) tech.active = false; }
+  const done = btnBusy('Saving…');
   try {
     const r = await api('techsave', { row, tech });
     rosterData = null; refreshTechList();
     if (r.login) return techWelcome(tech.name, r.login, r.welcome, r.chat);
     closeSheet(); toast('Saved'); renderTechs();
-  } catch (e) { toast(e.message, 5000); }
+  } catch (e) { done(); toast(e.message, 5000); }
 }
 async function techReactivate(row) {
   const t = rosterTechs().find(x => x.row === row); if (!t) return;
+  const done = btnBusy('Reactivating…');
   try {
     const r = await api('techsave', { row, tech: Object.assign({}, t, { emails: t.emails.join(', '), nsaStates: t.nsaStates.join(', '), aliases: t.aliases.join(', '), active: true }) });
     rosterData = null; refreshTechList();
     const l = await api('techlogin', { row });
     techWelcome(t.name, l.login, l.welcome, t.chat);
-  } catch (e) { toast(e.message, 5000); }
+  } catch (e) { done(); toast(e.message, 5000); }
 }
 function techWelcome(name, pin, text, chat) {
   sheet('✅ ' + esc(name) + ' is set up',
@@ -2701,7 +2710,8 @@ function techWelcome(name, pin, text, chat) {
 async function techLogin(row) {
   const t = rosterTechs().find(x => x.row === row); if (!t) return;
   if (t.login && !(await ask('New login code for ' + esc(t.name) + '?', { input: false, note: 'Their current code stops working.', ok: 'Make new code' }))) return;
-  try { const r = await api('techlogin', { row }); rosterData = null; techWelcome(t.name, r.login, r.welcome, t.chat); } catch (e) { toast(e.message, 5000); }
+  const done = btnBusy('Making code…');
+  try { const r = await api('techlogin', { row }); rosterData = null; techWelcome(t.name, r.login, r.welcome, t.chat); } catch (e) { done(); toast(e.message, 5000); }
 }
 function techOffForm(row) {
   const t = rosterTechs().find(x => x.row === row); if (!t) return;
@@ -2720,12 +2730,13 @@ function techOffForm(row) {
 }
 async function techOff(row) {
   const to = $('#to-tech') ? $('#to-tech').value : '';
+  const done = btnBusy('Deactivating…');
   try {
     const r = await api('techoff', { row, moveTo: to });
     rosterData = null; refreshTechList(); closeSheet();
     toast('Deactivated' + (r.moved && r.moved.length ? ' · ' + r.moved.length + ' ticket' + (r.moved.length === 1 ? '' : 's') + ' moved to ' + to : ''), 4000);
     renderTechs();
-  } catch (e) { toast(e.message, 5000); }
+  } catch (e) { done(); toast(e.message, 5000); }
 }
 function metroForm(row, fromTech) {
   const m = row ? rosterData.metros.find(x => x.row === row) : { active: true, cities: [] };
@@ -2744,6 +2755,7 @@ function metroForm(row, fromTech) {
 }
 async function metroSave(row, back) {
   const v = k => { const el = $('#mf_' + k); return el ? el.value.trim() : ''; };
+  const done = btnBusy('Saving…');
   const metro = { name: v('name'), state: v('state').toUpperCase(), zips: v('zips'), cities: v('cities'), tz: v('tz'), market: v('market'), active: $('#mf_active') ? $('#mf_active').checked : true };
   try {
     await api('metrosave', { row, metro });
@@ -2755,7 +2767,7 @@ async function metroSave(row, back) {
       return;
     }
     closeSheet(); toast('Saved'); rosterTab = 'metros'; drawTechs();
-  } catch (e) { toast(e.message, 5000); }
+  } catch (e) { done(); toast(e.message, 5000); }
 }
 // New / renamed techs in the tech picker at the top
 function refreshTechList() { api('login').then(j => { if (j.techs && j.techs.length) { session.techs = j.techs; store.set('rw_session', session); fillTechs(); } }).catch(() => {}); }
