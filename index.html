@@ -383,7 +383,7 @@
 const API = 'https://script.google.com/macros/s/AKfycbwBvMfaJCj-UDoE-Oa9jEcIYxy4XIT2v9hFHJ-kqkEHOs8afDBxL9KZiufacb1gVsATlQ/exec';
 const MAPS_KEY = 'AIzaSyBvtDmQkxaYjYffIyJYYH7I0waSvuKF3Eg';
 const AUTO_REFRESH_MIN = 5;
-const APP_VERSION = '4.00';
+const APP_VERSION = '4.01';
 const VAPID_PUBLIC = 'BP2C2HFEMyUFpKCzr7F5zXXF8RI12OnaS-eZohOoQmsoIXI3K9mclMpeti1Ey6-SpcI04Lp-SSR6rOHt0be9Q3E';   // phone notifications (the private half lives in the rewind-push worker)
 
 // ── Small helpers ─────────────────────────────────────────────────────────
@@ -615,7 +615,8 @@ function apptChip(j) {
   const cls = d < t ? 'red' : d === t ? 'green' : 'blue';
   return '<span class="chip ' + cls + '">' + (d === t ? 'Today' : d === addDays(t, 1) ? 'Tomorrow' : nice(d)) + (j.appt.time ? ' · ' + esc(j.appt.time) : '') + '</span>';
 }
-const rposChip = j => j.rpos ? '<span class="chip red" style="background:rgba(224,106,106,.15)">🚨 RPOS · urgent</span> ' : '';
+const rposChip = j => (j.rpos ? '<span class="chip red" style="background:rgba(224,106,106,.15)">🚨 RPOS · urgent</span> ' : '') +
+  (j.fed ? '<span class="chip red" style="background:rgba(224,106,106,.15)">🏛 Federal' + (j.fed.board && j.fed.eousa ? ' · USAO' : '') + '</span> ' : '');
 function jobCard(j) {
   const admin = session.user.admin && techFilter === 'ALL';
   return '<div class="card job" onclick="openJob(\'' + j.cni + '\')"' + (j.rpos ? ' style="border-left:4px solid var(--red)"' : '') + '>' +
@@ -1157,6 +1158,17 @@ function partStatusLine(i) {
     : i.fc.eta ? ' · ETA ' + esc(when(i.fc.eta)) : '') + (i.fc.pudo ? ' · FedEx hold' : i.fc.address ? ' · ships to site' : '') + '</div>' : '';
   return '<div class="st">' + partStatus({ fedex: f, markedPickedUp: i.markedPickedUp }) + '</div>' + chip + fc;
 }
+// Federal / DOJ-EOUSA site (relay sets j.fed = { eousa, escort, board }): same banner style as RPOS
+function fedBanner(j) {
+  const f = j.fed; if (!f) return '';
+  const l = [];
+  if (f.escort) l.push('<b>Escort required.</b> HP has no unescorted access; a site sponsor escorts you. Be on time: over 15 minutes late for access can get the visit rescheduled.');
+  if (f.eousa && f.board) l.push('<b>System board on this job:</b> brand it with the current HP branding tool, enter <b>USAO</b> in the product number extension field (letters, not numbers), then email a photo of the DMI FIELD ENTRY screen to ' +
+    '<a href="mailto:shawnsdojpmoteam@hp.com?subject=' + encodeURIComponent('CNI ' + j.cni + ' DMI field entry ' + (j.serial || '')) + '" style="color:var(--red);font-weight:600">shawnsdojpmoteam@hp.com</a>.');
+  else if (f.eousa) l.push('Any system board replaced here needs <b>USAO</b> in the product number extension field, with a photo emailed to HP.');
+  return '<div class="card" style="border:2px solid var(--red);background:rgba(224,106,106,.1)"><b style="color:var(--red)">🏛 FEDERAL SITE' + (f.eousa ? ' — DOJ / EOUSA' : '') + '</b>' +
+    l.map(x => '<div class="small" style="margin-top:4px">' + x + '</div>').join('') + '</div>';
+}
 function jobTop(j) {
   const phones = j.phone ? [j.phone] : phonesIn(j.note);
   if (session.user.trainee) return '<div class="card" style="border:2px solid var(--blue)"><b style="color:var(--blue)">👥 Shadowing ' + esc((j.shadow && j.shadow.trainer) || techName(j.tech) || j.tech) + '</b>' +
@@ -1167,6 +1179,7 @@ function jobTop(j) {
     '<div class="actions"><a class="act" href="' + navUrl(j) + '" target="_blank" rel="noopener">▶ Navigate</a></div>';
   return (j.rpos ? '<div class="card" style="border:2px solid var(--red);background:rgba(224,106,106,.1)"><b style="color:var(--red)">🚨 URGENT — RPOS (retail point of sale)</b>' +
       '<div class="small" style="margin-top:2px">Point of sale: no need to contact the site or schedule. Just go, as soon as you can within the SLA.</div></div>' : '') +
+    fedBanner(j) +
     bubblesHtml(j) +
     waitingBox(j) + partsBox(j, (store.get('rw_det_' + j.cni, null) || {}).partInfo) +
     '<div class="card"><div class="row between" style="align-items:baseline;gap:10px"><b style="font-size:15px">' + esc(j.device || 'Device') + '</b>' +
