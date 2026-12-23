@@ -17,6 +17,11 @@
   @font-face { font-family: "IBM Plex Sans"; font-weight: 500; font-display: swap; src: url(fonts/ibm-plex-sans-latin-500-normal.woff2) format("woff2"); }
   @font-face { font-family: "IBM Plex Sans"; font-weight: 600; font-display: swap; src: url(fonts/ibm-plex-sans-latin-600-normal.woff2) format("woff2"); }
   @font-face { font-family: "IBM Plex Sans"; font-weight: 700 900; font-display: swap; src: url(fonts/ibm-plex-sans-latin-700-normal.woff2) format("woff2"); }
+  /* Inter (SIL Open Font License, fonts/OFL-Inter.txt) — the UI font since 3.99 */
+  @font-face { font-family: "Inter"; font-weight: 400; font-display: swap; src: url(fonts/inter-latin-400-normal.woff2) format("woff2"); }
+  @font-face { font-family: "Inter"; font-weight: 500; font-display: swap; src: url(fonts/inter-latin-500-normal.woff2) format("woff2"); }
+  @font-face { font-family: "Inter"; font-weight: 600; font-display: swap; src: url(fonts/inter-latin-600-normal.woff2) format("woff2"); }
+  @font-face { font-family: "Inter"; font-weight: 700 900; font-display: swap; src: url(fonts/inter-latin-700-normal.woff2) format("woff2"); }
   @font-face { font-family: "IBM Plex Mono"; font-weight: 400 500; font-display: swap; src: url(fonts/ibm-plex-mono-latin-400-normal.woff2) format("woff2"); }
   @font-face { font-family: "IBM Plex Mono"; font-weight: 600 900; font-display: swap; src: url(fonts/ibm-plex-mono-latin-600-normal.woff2) format("woff2"); }
   /* Graphite + Green (default) */
@@ -26,16 +31,16 @@
     --accent: #22c55e; --on-accent: #06140a; --green: #4fc27f; --blue: #6aa4e0; --red: #e46a6a; --amber: #e8a83a;
     --radius: 16px; color-scheme: dark;
   }
-  /* Light Sage */
+  /* Light (3.99): white, ink, one blue accent */
   :root[data-theme="light"] {
-    --bg: #eef2ea; --panel: #fbfcf9; --panel2: #e6ece1; --line: #d3dccb;
-    --text: #1c241b; --sub: #5b6955; --dim: #9aa591;
-    --accent: #3f7d4e; --on-accent: #ffffff; --green: #2f7d4f; --blue: #2f6db0; --red: #b94040; --amber: #9c6a10; color-scheme: light;
+    --bg: #ffffff; --panel: #ffffff; --panel2: #f1f2f4; --line: #eef0f2;
+    --text: #0f1115; --sub: #5f6672; --dim: #6f7682;
+    --accent: #2f5bea; --on-accent: #ffffff; --green: #1e7a4c; --blue: #1e3fb0; --red: #b42318; --amber: #9a5b00; color-scheme: light;
   }
   .mono, .cni, .last4, .partbox .trk { font-family: "IBM Plex Mono", ui-monospace, Menlo, Consolas, monospace; }
   * { box-sizing: border-box; margin: 0; padding: 0; }
   html, body { height: 100%; }
-  body { font: 15px/1.4 "IBM Plex Sans", system-ui, -apple-system, "Segoe UI", sans-serif; background: var(--bg); color: var(--text);
+  body { font: 15px/1.45 "Inter", "IBM Plex Sans", system-ui, -apple-system, "Segoe UI", sans-serif; background: var(--bg); color: var(--text);
          display: flex; flex-direction: column; -webkit-tap-highlight-color: transparent; }
   button { font: inherit; color: inherit; cursor: pointer; }
   a { color: var(--blue); }
@@ -249,6 +254,79 @@
   @keyframes flashIn { from { opacity: 0; transform: scale(.9); } to { opacity: 1; transform: scale(1); } }
   .spin { display: inline-block; width: 14px; height: 14px; border: 2px solid var(--line); border-top-color: var(--accent); border-radius: 50%; animation: s .8s linear infinite; vertical-align: -2px; }
   @keyframes s { to { transform: rotate(360deg); } }
+  /* ── 3.99 minimal layer: quieter cards, sentence-case labels, bigger tap targets ── */
+  :root { --radius: 18px; }
+  header { background: var(--bg); border-bottom: 1px solid var(--line); }
+  header .brand { font-weight: 700; letter-spacing: -.01em; font-size: 16px; }
+  .icon-btn { background: var(--panel2); border: 0; border-radius: 10px; padding: 8px 10px; }
+  #stamp { color: var(--dim); }
+  .view { padding: 8px 16px 20px; }
+  .group, .sec h3 { text-transform: none; letter-spacing: 0; font-size: 13px; font-weight: 600; color: var(--sub); margin: 20px 2px 8px; }
+  .card, .jrow, .loc, .fold, .callopt { border-color: var(--line); border-radius: var(--radius); }
+  .jrow { border: 0; border-bottom: 1px solid var(--line); border-radius: 0; background: transparent; padding: 14px 2px; margin: 0; }
+  .jrow .tm { font-weight: 600; } .jrow .bd .co { font-weight: 600; }
+  .cni { font-weight: 600; }
+  .co { font-weight: 600; }
+  .chip { font-size: 12px; font-weight: 600; padding: 3px 8px; border-radius: 8px; background: var(--panel2); }
+  .chip.green { background: color-mix(in srgb, var(--green) 14%, transparent); } .chip.amber { background: color-mix(in srgb, var(--amber) 14%, transparent); }
+  .chip.red { background: color-mix(in srgb, var(--red) 14%, transparent); } .chip.blue { background: color-mix(in srgb, var(--blue) 14%, transparent); }
+  .act { border: 0; background: var(--panel2); border-radius: 12px; min-height: 44px; padding: 11px 8px; display: inline-flex; align-items: center; justify-content: center; gap: 6px; }
+  .act.primary { border: 0; }
+  .sheet-head { background: var(--bg); }
+  .sheet-head .t { font-weight: 700; }
+  .sheet-foot { background: var(--bg); }
+  input.in, select.in, textarea.in, .search { border-radius: 12px; min-height: 46px; }
+  .seg button { border-radius: 10px; min-height: 40px; }
+  .hero { border-radius: 20px; }
+  .today-head h2 { font-size: 30px; font-weight: 700; letter-spacing: -.02em; }
+  nav { background: var(--bg); padding: 6px 4px calc(6px + env(safe-area-inset-bottom)); }
+  nav button { gap: 4px; font-weight: 500; color: var(--dim); }
+  nav button svg { width: 22px; height: 22px; }
+  nav button.on { background: none; color: var(--text); font-weight: 600; }
+  :root:not([data-theme="light"]) nav button.on { color: var(--accent); }
+  /* Today: date, title, counts, next-stop card */
+  .today-head { padding: 8px 2px 4px; } .today-head h2 { margin-top: 2px; }
+  .tstats { display: flex; flex-wrap: wrap; gap: 4px 16px; font-size: 13px; color: var(--sub); margin-top: 6px; } .tstats b { color: var(--text); font-weight: 600; }
+  .nextc { margin: 16px 0 6px; padding: 18px; border-radius: 20px; background: var(--accent); color: #fff; display: flex; flex-direction: column; gap: 12px; }
+  .nextc .nk { font-size: 12px; font-weight: 600; letter-spacing: .06em; text-transform: uppercase; opacity: .9; }
+  .nextc .nn { font-size: 22px; font-weight: 600; letter-spacing: -.01em; line-height: 1.2; }
+  .nextc .ns { font-size: 14px; opacity: .88; margin-top: 2px; }
+  .nextc .chip { background: rgba(255,255,255,.18); color: #fff; }
+  .nextc .nb { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; margin-top: 2px; }
+  .nextc .nb .act { min-height: 46px; font-size: 15px; font-weight: 600; background: rgba(255,255,255,.16); color: #fff; }
+  .nextc .nb .act:first-child { background: #fff; color: #0f1115; }
+  /* dark: same card on the panel, green accents (current dark colors) */
+  :root:not([data-theme="light"]) .nextc { background: var(--panel); border: 1px solid var(--line); color: var(--text); }
+  :root:not([data-theme="light"]) .nextc .nk { color: var(--accent); opacity: 1; }
+  :root:not([data-theme="light"]) .nextc .ns { color: var(--sub); opacity: 1; }
+  :root:not([data-theme="light"]) .nextc .chip { background: var(--panel2); color: var(--sub); }
+  :root:not([data-theme="light"]) .nextc .nb .act { background: var(--panel2); color: var(--text); }
+  :root:not([data-theme="light"]) .nextc .nb .act:first-child { background: var(--accent); color: var(--on-accent); }
+  /* job: three bubbles on top */
+  .bub3 { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 8px; margin: 12px 0 10px; }
+  .bub3 > div { background: var(--panel2); border-radius: 14px; padding: 11px 12px; min-width: 0; }
+  .bub3 .k { font-size: 11px; font-weight: 600; letter-spacing: .06em; text-transform: uppercase; color: var(--sub); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+  .bub3 .v { font-size: 15px; font-weight: 600; margin-top: 3px; line-height: 1.25; overflow-wrap: anywhere; }
+  .bub3 .s { font-size: 12px; color: var(--sub); margin-top: 1px; overflow-wrap: anywhere; }
+  .jaddr { font-size: 14px; color: var(--sub); margin: 2px 2px 0; }
+  /* part card (job + Parts tab) */
+  .pc { border: 1px solid var(--line); border-radius: var(--radius); padding: 16px; margin-bottom: 10px; background: var(--panel); }
+  .pc .top { display: flex; justify-content: space-between; gap: 10px; align-items: flex-start; }
+  .pc .nm { font-size: 16px; font-weight: 600; line-height: 1.35; word-break: break-word; }
+  .pc .st { margin-top: 10px; font-size: 14px; } .pc .st b { font-weight: 600; }
+  .pc .trk { margin-top: 14px; padding-top: 12px; border-top: 1px solid var(--line); display: flex; justify-content: space-between; align-items: flex-end; gap: 10px; }
+  .pc .trk .lb { font-size: 11px; font-weight: 600; letter-spacing: .06em; text-transform: uppercase; color: var(--sub); }
+  .pc .num { font-family: "IBM Plex Mono", ui-monospace, Menlo, monospace; font-size: 15px; color: var(--sub); margin-top: 3px; }
+  .pc .num b { font-size: 24px; color: var(--text); background: color-mix(in srgb, #f5c518 30%, transparent); padding: 0 5px; border-radius: 6px; letter-spacing: .03em; }
+  .pc .loc2 { margin-top: 12px; padding: 10px 12px; border-radius: 12px; background: var(--panel2); font-size: 13px; }
+  .pc .btns { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; margin-top: 10px; }
+  /* Full ticket sections fold with a tap */
+  #det .sec > h3 { cursor: pointer; display: flex; justify-content: space-between; align-items: center; padding: 12px 2px; margin: 0; border-bottom: 1px solid var(--line); font-size: 15px; color: var(--text); }
+  #det .sec > h3:after { content: '−'; color: var(--dim); font-size: 18px; font-weight: 400; }
+  #det .sec.shut > h3:after { content: '+'; }
+  #det .sec.shut > :not(h3) { display: none !important; }
+  #det .sec > h3 + * { margin-top: 10px; }
+  #det .sec { margin-top: 0; }
 </style>
 </head>
 <body>
@@ -288,12 +366,12 @@
 </main>
 
 <nav>
-  <button data-v="today" class="on" onclick="show('today')"><b>◷</b>Today</button>
-  <button data-v="jobs" onclick="show('jobs')"><b>☰</b>Jobs</button>
-  <button data-v="map" onclick="show('map')"><b>⌖</b>Map</button>
-  <button data-v="parts" onclick="show('parts')"><b>▣</b><span>Parts<span id="parts-badge"></span></span></button>
-  <button data-v="pay" id="nav-pay" class="hidden" onclick="show('pay')"><b>$</b>Pay</button>
-  <button data-v="admin" id="nav-admin" class="hidden" onclick="show('admin')"><b>▤</b>Admin</button>
+  <button data-v="today" class="on" onclick="show('today')"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" aria-hidden="true"><circle cx="12" cy="12" r="9"/><path d="M12 7v5l3 2"/></svg>Today</button>
+  <button data-v="jobs" onclick="show('jobs')"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" aria-hidden="true"><path d="M4 6h16M4 12h16M4 18h10"/></svg>Jobs</button>
+  <button data-v="map" onclick="show('map')"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" aria-hidden="true"><path d="M9 4L3 6v14l6-2 6 2 6-2V4l-6 2-6-2z"/><path d="M9 4v14M15 6v14"/></svg>Map</button>
+  <button data-v="parts" onclick="show('parts')"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" aria-hidden="true"><path d="M3 7l9-4 9 4-9 4-9-4z"/><path d="M3 7v10l9 4 9-4V7"/></svg><span>Parts<span id="parts-badge"></span></span></button>
+  <button data-v="pay" id="nav-pay" class="hidden" onclick="show('pay')"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" aria-hidden="true"><path d="M12 2.5v19"/><path d="M16.5 7.5c0-2-2-3.2-4.5-3.2S7.5 5.5 7.5 7.5s2 2.8 4.5 3.3 4.5 1.4 4.5 3.6-2 3.3-4.5 3.3-4.5-1.3-4.5-3.3"/></svg>Pay</button>
+  <button data-v="admin" id="nav-admin" class="hidden" onclick="show('admin')"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" aria-hidden="true"><rect x="3" y="4" width="18" height="16" rx="2"/><path d="M3 10h18M9 10v10"/></svg>Admin</button>
 </nav>
 
 <div id="toast"></div>
@@ -305,7 +383,7 @@
 const API = 'https://script.google.com/macros/s/AKfycbwBvMfaJCj-UDoE-Oa9jEcIYxy4XIT2v9hFHJ-kqkEHOs8afDBxL9KZiufacb1gVsATlQ/exec';
 const MAPS_KEY = 'AIzaSyBvtDmQkxaYjYffIyJYYH7I0waSvuKF3Eg';
 const AUTO_REFRESH_MIN = 5;
-const APP_VERSION = '3.97';
+const APP_VERSION = '4.00';
 const VAPID_PUBLIC = 'BP2C2HFEMyUFpKCzr7F5zXXF8RI12OnaS-eZohOoQmsoIXI3K9mclMpeti1Ey6-SpcI04Lp-SSR6rOHt0be9Q3E';   // phone notifications (the private half lives in the rewind-push worker)
 
 // ── Small helpers ─────────────────────────────────────────────────────────
@@ -638,9 +716,15 @@ function renderToday() {
   const fold = groups.none.length ? '<button class="fold" onclick="foldOpen=!foldOpen;store.set(\'rw_fold\',foldOpen);renderToday()"><span><b>Needs scheduling · ' + groups.none.length + '</b>' +
       (notToday ? '<div class="meta" style="color:var(--amber)">' + notToday + ' with no update today</div>' : '<div class="meta">all updated today</div>') + '</span><span class="chev">' + (foldOpen ? '▾' : '▸') + '</span></button>' +
       (foldOpen ? groups.none.sort((a, b) => (Date.parse(a.assigned) || 0) - (Date.parse(b.assigned) || 0)).map(jobRowHtml).join('') : '') : '';
-  el.innerHTML = topBanners() + '<div class="today-head"><h2>Today</h2><div class="meta">' + (todays.length ? todays.length + ' stop' + (todays.length === 1 ? '' : 's') : 'No stops scheduled today') +
-      (groups.none.length ? ' · ' + groups.none.length + ' to schedule' : '') + '</div></div>' +
-    sec('🚨 Urgent — RPOS', groups.urgent) + (next ? heroHtml(next, true) : '') + routeBtn +
+  // Counts under the title: visits today · parts on the way · visits to close · to schedule
+  const arriving = (parts || []).filter(p => p.fedex && !p.fedex.delivered && !p.fedex.held && !p.fedex.returned && !p.markedPickedUp).length;
+  const toClose = jobs.filter(j => (visitOf(j.cni) || {}).out).length + groups.over.length;
+  const stat = (n, l) => n ? '<span><b>' + n + '</b> ' + l + '</span>' : '';
+  const stats = [stat(todays.length, 'visit' + (todays.length === 1 ? '' : 's')), stat(arriving, 'part' + (arriving === 1 ? '' : 's') + ' arriving'),
+    stat(toClose, 'to close'), stat(groups.none.length, 'to schedule')].filter(Boolean).join('');
+  el.innerHTML = topBanners() + '<div class="today-head"><div class="meta" style="font-weight:500">' + esc(new Date().toLocaleDateString([], { weekday: 'long', month: 'short', day: 'numeric' })) + '</div>' +
+      '<h2>Today</h2><div class="tstats">' + (stats || '<span>No stops scheduled today</span>') + '</div></div>' +
+    sec('🚨 Urgent — RPOS', groups.urgent) + (next ? nextCardHtml(next) : '') + routeBtn +
     (rest.length ? '<div class="group">Later today · ' + rest.length + '</div>' + rest.map(jobRowHtml).join('') : '') +
     sec('Past date — reschedule or close', groups.over) + fold + sec('⏸ On hold', groups.hold) + sec('Tomorrow', groups.tomorrow) + sec('Next 7 days', groups.week) + sec('Later', groups.later);
 }
@@ -999,14 +1083,26 @@ async function openJob(cni) {
   // Last copy from this phone shows at once; the fresh one replaces it when it arrives
   const seen = store.get('rw_det_' + cni, null);
   const sh = sheet(esc(j.company || j.customer || '') + ' <span class="cni">' + (j.nsa ? 'WO ' : '') + esc(cni) + '</span>', jobTop(j) + '<div id="det">' + (seen ? detailsHtml(seen) : '<div class="empty"><span class="spin"></span> Loading details…</div>') + '</div>');
+  applyShut();
   sh.insertAdjacentHTML('beforeend', jobFoot(j));
   try {
     const d = (await fastApi('details', { cni })).details;
     store.set('rw_det_' + cni, d);
-    if ($('#det')) $('#det').innerHTML = detailsHtml(d);
+    if ($('#det')) { $('#det').innerHTML = detailsHtml(d); applyShut(); }
     if ($('#pbox') && d.partInfo) $('#pbox').outerHTML = partsBox(j, d.partInfo);
     if (!jobPhone(j)) { const ph = phonesIn([d.woNote && d.woNote.note, d.card && d.card.text].filter(Boolean).join('\n'))[0]; if (ph && jobs.includes(j)) { j.phone = ph; refreshFoot(cni); } }
   } catch (e) { if ($('#det') && !seen) $('#det').innerHTML = '<div class="empty">' + esc(e.message) + '</div>'; }
+}
+// Full ticket: tap a section title to fold it; the choice is remembered per title
+document.addEventListener('click', e => {
+  const h = e.target.closest('#det .sec > h3'); if (!h) return;
+  const sec = h.parentElement, key = h.textContent.replace(/\s*·.*$/, '').trim();
+  sec.classList.toggle('shut');
+  const shut = store.get('rw_shut', {}); shut[key] = sec.classList.contains('shut'); store.set('rw_shut', shut);
+});
+function applyShut() {
+  const shut = store.get('rw_shut', { 'Ticket index': true, 'Fieldcode': true, 'Customer': true });
+  document.querySelectorAll('#det .sec > h3').forEach(h => { if (shut[h.textContent.replace(/\s*·.*$/, '').trim()]) h.parentElement.classList.add('shut'); });
 }
 // Every job's details in one request after the list loads, so opening any ticket is instant
 // (the fresh copy still loads behind it). Old copies of finished jobs are cleared out.
@@ -1032,15 +1128,22 @@ const retChip = r => r === 'YES' ? '<span class="chip amber">↩ RETURN: YES</sp
   : '';
 const trackHtml = t => esc(t.slice(0, -4)) + '<b>' + esc(t.slice(-4)) + '</b>' + egg(t);
 const BOX_SVG = '<svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round" aria-hidden="true"><path d="M12 3l8 4v10l-8 4-8-4V7z"/><path d="M4 7l8 4 8-4M12 11v10"/></svg>';
+function trackUrl(t, carrier) {
+  return carrier === 'UPS' ? 'https://www.ups.com/track?tracknum=' + encodeURIComponent(t) : carrier === 'DHL' ? 'https://www.dhl.com/us-en/home/tracking.html?tracking-id=' + encodeURIComponent(t)
+    : 'https://www.fedex.com/fedextrack/?trknbr=' + encodeURIComponent(t);
+}
+// Tracking number in groups of 4, the last 4 large and highlighted (what the tech reads off the box)
+const trackBig = t => { const h = String(t).slice(0, -4).replace(/(.{4})(?=.)/g, '$1 '); return '<div class="num">' + esc(h) + ' <b>' + esc(String(t).slice(-4)) + '</b>' + egg(t) + '</div>'; };
 function partsBox(j, info) {
   const list = j.parts || [];
   if (!list.length) return '';
-  return '<div id="pbox">' + list.map(p => '<div class="pcard"><div class="ic">' + BOX_SVG + '</div>' +
-    '<div style="flex:1;min-width:0"><div style="font-size:15px;font-weight:600;word-break:break-word">' + (p.part ? esc(p.part) : 'Part to bring' + (list.length > 1 ? ' · ' + (list.indexOf(p) + 1) + ' of ' + list.length : '')) + '</div>' +
-      (p.part ? '' : '<div class="small">Not named in the note — see the dispatch email below</div>') +
-      (p.ret ? '<div style="margin-top:4px">' + retChip(p.ret) + '</div>' : '') +
-      partStatusLine(info ? info[p.tracking] : undefined) + '</div>' +
-    '<div style="flex:none;text-align:right"><div class="mono small">' + esc(p.tracking.slice(0, -4)) + '</div><div class="l4">' + esc(p.tracking.slice(-4)) + egg(p.tracking) + '</div></div></div>').join('') + '</div>';
+  return '<div id="pbox"><div class="group" style="margin-top:18px">Part' + (list.length > 1 ? 's · ' + list.length : '') + '</div>' + list.map(p => '<div class="pc">' +
+    '<div class="top"><div style="min-width:0"><div class="nm">' + (p.part ? esc(p.part) : 'Part to bring' + (list.length > 1 ? ' · ' + (list.indexOf(p) + 1) + ' of ' + list.length : '')) + '</div>' +
+      (p.part ? '' : '<div class="small">Not named in the note — see the dispatch email below</div>') + '</div>' + (p.ret ? '<div style="flex:none">' + retChip(p.ret) + '</div>' : '') + '</div>' +
+    partStatusLine(info ? info[p.tracking] : undefined) +
+    '<div class="trk"><div style="min-width:0"><div class="lb">' + esc(p.carrier || 'FedEx') + ' tracking</div>' + trackBig(p.tracking) + '</div>' +
+      '<a class="small" style="font-weight:600;color:var(--accent);text-decoration:none" target="_blank" rel="noopener" href="' + trackUrl(p.tracking, p.carrier) + '">Track</a></div>' +
+  '</div>').join('') + '</div>';
 }
 // FedEx status (where it is, pickup countdown) + what Fieldcode says
 function partStatusLine(i) {
@@ -1052,7 +1155,7 @@ function partStatusLine(i) {
     : f && f.returned ? '<div style="margin-top:4px">' + partChip(f) + '</div>' : '';
   const fc = i.fc ? '<div class="small" style="color:var(--sub)">Fieldcode: ' + esc(i.fc.status || '—') + (i.fc.received ? ' · received ' + esc(when(i.fc.received)) + (i.fc.receivedBy ? ' by ' + esc(i.fc.receivedBy) : '')
     : i.fc.eta ? ' · ETA ' + esc(when(i.fc.eta)) : '') + (i.fc.pudo ? ' · FedEx hold' : i.fc.address ? ' · ships to site' : '') + '</div>' : '';
-  return '<div style="margin-top:6px;font-size:13px">' + partStatus({ fedex: f, markedPickedUp: i.markedPickedUp }) + '</div>' + chip + fc;
+  return '<div class="st">' + partStatus({ fedex: f, markedPickedUp: i.markedPickedUp }) + '</div>' + chip + fc;
 }
 function jobTop(j) {
   const phones = j.phone ? [j.phone] : phonesIn(j.note);
@@ -1064,7 +1167,7 @@ function jobTop(j) {
     '<div class="actions"><a class="act" href="' + navUrl(j) + '" target="_blank" rel="noopener">▶ Navigate</a></div>';
   return (j.rpos ? '<div class="card" style="border:2px solid var(--red);background:rgba(224,106,106,.1)"><b style="color:var(--red)">🚨 URGENT — RPOS (retail point of sale)</b>' +
       '<div class="small" style="margin-top:2px">Point of sale: no need to contact the site or schedule. Just go, as soon as you can within the SLA.</div></div>' : '') +
-    heroHtml(j) +
+    bubblesHtml(j) +
     waitingBox(j) + partsBox(j, (store.get('rw_det_' + j.cni, null) || {}).partInfo) +
     '<div class="card"><div class="row between" style="align-items:baseline;gap:10px"><b style="font-size:15px">' + esc(j.device || 'Device') + '</b>' +
       (j.serial ? '<span class="mono small">' + esc(j.serial) + '</span>' : '') + '</div>' +
@@ -1093,6 +1196,69 @@ function heroHtml(j, link) {
       (j.attempts ? '<span class="chip ' + (j.attempts >= 3 ? 'red' : 'amber') + '">' + j.attempts + ' attempt' + (j.attempts === 1 ? '' : 's') + '</span>' : '') + '</div></div>' +
     (j.revisit ? '<div class="small" style="margin-top:8px;color:var(--amber)">Last visit ' + esc(md(j.revisit.day)) + ' wasn\'t fixed' + (j.revisit.why ? ': ' + esc(j.revisit.why) : '') + '. Fieldcode still has it open — schedule the next visit and close again after.</div>' : '') +
     '<div id="prog">' + progHtml(j) + '</div></div>';
+}
+// Today's next stop (3.99): when, who, what, where — Navigate and Open job
+function nextCardHtml(j) {
+  const v = visitOf(j.cni) || {};
+  let kick = 'Next';
+  if (v.out) kick = 'Visit done · close it';
+  else if (v.in) kick = 'On site since ' + clock(v.in);
+  else {
+    const k = apptKey(j), mins = +k.slice(10), now = new Date(), nowM = now.getHours() * 60 + now.getMinutes();
+    if (k.slice(0, 10) === todayISO() && mins < 24 * 60) { const d = mins - nowM;
+      kick = d > 0 ? 'Next · in ' + (d < 60 ? d + ' min' : Math.floor(d / 60) + ' h' + (d % 60 ? ' ' + d % 60 + ' min' : '')) : d > -90 ? 'Next · now' : 'Next · running late'; }
+  }
+  const part = (j.parts || [])[0], pb = part ? partBrief(j) : null;
+  const what = [j.device, part && part.part ? part.part : ''].filter(Boolean).join(' · ');
+  return '<div class="nextc">' +
+    '<div class="row between nk"><span>' + esc(kick) + '</span><span>' + esc(j.appt && j.appt.time || '') + '</span></div>' +
+    '<div><div class="nn">' + esc(j.company || j.customer || '') + '</div>' + (what ? '<div class="ns">' + esc(what) + '</div>' : '') + '</div>' +
+    '<div class="ns">' + esc(j.address || j.city || '') + (pb ? ' · Part: ' + esc(pb.v.toLowerCase()) : '') + '</div>' +
+    (j.attempts || j.custWaiting || j.hemAsk ? '<div style="display:flex;gap:6px;flex-wrap:wrap">' + (j.custWaiting ? '<span class="chip">✉ Customer replied</span>' : '') + (j.hemAsk ? '<span class="chip">❓ HEM asked</span>' : '') + '</div>' : '') +
+    '<div class="nb"><a class="act" href="' + navUrl(j) + '" target="_blank" rel="noopener">Navigate</a><button class="act" onclick="openJob(\'' + j.cni + '\')">Open job</button></div>' +
+  '</div>';
+}
+// Job screen top (3.99): address + tags, then three bubbles — visit, part, LSDT
+function bubblesHtml(j) {
+  const v = visitOf(j.cni) || {}, t = todayISO();
+  let k, color, big, sub = '';
+  if (v.out) { k = 'Visit done'; color = 'var(--green)'; big = 'Ready to close'; }
+  else if (v.in) { k = 'On site'; color = 'var(--green)'; big = 'Since ' + clock(v.in); }
+  else if (j.rpos) { k = 'RPOS'; color = 'var(--red)'; big = 'Go ASAP'; }
+  else if (j.appt) {
+    const d = j.appt.date;
+    k = d < t ? 'Passed' : 'Scheduled'; color = d < t ? 'var(--red)' : 'var(--accent)';
+    big = d === t ? 'Today' : d === addDays(t, 1) ? 'Tomorrow' : nice(d).replace(/,.*/, ''); sub = j.appt.time || '';
+  } else if (j.hold) { k = 'On hold'; color = 'var(--amber)'; big = 'Until ' + md(j.hold.until); }
+  else { k = 'Schedule'; color = 'var(--amber)'; big = 'Not set'; sub = contactedToday(j) ? 'contacted today' : 'no contact today'; }
+  const pb = partBrief(j);
+  const ls = Date.parse(j.lsdt || ''), lday = isNaN(ls) ? null : Math.round((new Date(new Date(ls).toDateString()) - new Date(new Date().toDateString())) / 864e5);
+  const lsV = isNaN(ls) ? '—' : new Date(ls).toLocaleDateString([], { month: 'short', day: 'numeric' });
+  const lsS = lday == null ? '' : lday < 0 ? (-lday) + ' day' + (lday === -1 ? '' : 's') + ' late' : lday === 0 ? 'today' : lday + ' day' + (lday === 1 ? '' : 's');
+  const lsC = lday != null && lday <= 0 ? 'var(--red)' : lday === 1 ? 'var(--amber)' : 'var(--text)';
+  const tags = [assignedChip(j), j.hold && j.appt ? holdChip(j) : '', j.attempts ? '<span class="chip ' + (j.attempts >= 3 ? 'red' : 'amber') + '">' + j.attempts + ' attempt' + (j.attempts === 1 ? '' : 's') + '</span>' : ''].filter(Boolean).join(' ');
+  return '<div id="jbub"><div class="jaddr">' + esc(j.address || j.loc || j.city || '') + '</div>' +
+    (tags ? '<div style="margin:8px 2px 0;display:flex;gap:6px;flex-wrap:wrap">' + tags + '</div>' : '') +
+    '<div class="bub3">' +
+      '<div><div class="k" style="color:' + color + '">' + esc(k) + '</div><div class="v">' + big + '</div><div class="s">' + esc(sub) + '</div></div>' +
+      '<div><div class="k">Part</div><div class="v" style="color:' + pb.color + '">' + esc(pb.v) + '</div><div class="s">' + esc(pb.s) + '</div></div>' +
+      '<div><div class="k">LSDT</div><div class="v" style="color:' + lsC + '">' + esc(lsV) + '</div><div class="s">' + esc(lsS) + '</div></div>' +
+    '</div>' +
+    (j.revisit ? '<div class="small" style="margin:0 2px 10px;color:var(--amber)">Last visit ' + esc(md(j.revisit.day)) + ' wasn\'t fixed' + (j.revisit.why ? ': ' + esc(j.revisit.why) : '') + '.</div>' : '') + '</div>';
+}
+// One line on the first part, for the Part bubble
+function partBrief(j) {
+  const list = j.parts || [];
+  if (!list.length) return { v: 'None', s: '', color: 'var(--sub)' };
+  const info = ((store.get('rw_det_' + j.cni, null) || {}).partInfo || {})[list[0].tracking] || {};
+  const f = info.fedex, more = list.length > 1 ? ' · +' + (list.length - 1) : '';
+  const tm = iso => { const x = Date.parse(iso); return isNaN(x) ? '' : new Date(x).toLocaleString([], { month: 'numeric', day: 'numeric', hour: 'numeric', minute: '2-digit' }); };
+  if (info.markedPickedUp) return { v: 'Picked up', s: 'marked in app' + more, color: 'var(--green)' };
+  if (!f) return { v: 'Coming', s: '…' + list[0].tracking.slice(-4) + more, color: 'var(--blue)' };
+  if (f.returned) return { v: 'Returned', s: 'to shipper' + more, color: 'var(--red)' };
+  if (f.delivered) return { v: f.onsite ? 'Delivered' : 'Picked up', s: (tm(f.deliveredAt || f.at) || f.receivedBy || '') + more, color: 'var(--green)' };
+  if (f.held) return { v: 'At FedEx', s: (f.daysLeft != null ? f.daysLeft + ' days left' : 'ready') + more, color: 'var(--amber)' };
+  return { v: f.status || 'In transit', s: (f.eta ? 'ETA ' + tm(f.eta) : f.where || '') + more, color: 'var(--blue)' };
 }
 // Pinned to the bottom of the ticket screen, always one tap away
 const idLabel = j => j && j.nsa ? '<span class="chip blue" style="padding:1px 6px">🛠 NSA</span> WO ' + esc(j.cni) : 'CNI ' + esc(j && j.cni);
@@ -1126,7 +1292,7 @@ function nextStep(j) {
                                                                   : { label: '🚗 On my way', click: 'onMyWay(\'' + c + '\')' };
   return call;
 }
-function refreshFoot(cni) { setTimeout(() => { const f = $('#job-foot'), j = jobs.find(x => x.cni === cni); if (f && j) { f.outerHTML = jobFoot(j); } const h = document.querySelector('#sheet .hero'); if (h && j) h.outerHTML = heroHtml(j); else { const p = $('#prog'); if (p && j) p.innerHTML = progHtml(j); } }, 50); }
+function refreshFoot(cni) { setTimeout(() => { const f = $('#job-foot'), j = jobs.find(x => x.cni === cni); if (f && j) { f.outerHTML = jobFoot(j); } const b = $('#jbub'); if (b && j) b.outerHTML = bubblesHtml(j); const h = document.querySelector('#sheet .hero'); if (h && j) h.outerHTML = heroHtml(j); else { const p = $('#prog'); if (p && j) p.innerHTML = progHtml(j); } }, 50); }
 const ICON = {
   call: '<svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round" aria-hidden="true"><path d="M5 4h4l2 5-2.5 1.5a11 11 0 005 5L15 13l5 2v4a2 2 0 01-2 2A16 16 0 013 6a2 2 0 012-2z"/></svg>',
   nav: '<svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round" aria-hidden="true"><path d="M3 11l18-8-8 18-2-8z"/></svg>',
@@ -1752,6 +1918,10 @@ function syncExtras(j) {
     const w = document.querySelector('#cf [data-extra="' + f.key + '"]');
     if (!w) return;
     let show = !f.brand || !brand || f.brand === brand;
+    // Printers get the printer report questions, computers the PC ones (motherboard, drive, G3…)
+    const dev = f.device || (/^FC: (Fault reproduced|Plan of action followed|Additional fault found|Device exchanged|Non-HP consumables in use)$/.test(String(f.label).trim()) ? 'printer'
+      : /^FC: (G3 |Motherboard|MB branding|Boot screen|SSD\/HDD|Drive re-imaged|Customer kept old drive|Non-original part)/.test(String(f.label).trim()) ? 'pc' : '');
+    if (show && dev) show = (deviceKind(j) === 'printer') === (dev === 'printer');
     if (show && f.showIf) show = valOf(byLabel[f.showIf[0]]) === f.showIf[1];
     if (show && f.showIfCol) show = /^yes/i.test(valOf(schema.fields.find(x => x.col === f.showIfCol[0])));
     w.classList.toggle('hidden', !show);
@@ -1906,51 +2076,32 @@ function renderParts() {
         '<button class="act" onclick="pickedUp(\'' + p.tracking + '\',\'' + p.cni + '\',this)">✓ I picked it up</button>' +
       '</div>') + '</div>';
   };
-  // One block per FedEx location: name + address + Navigate once, then every part there
-  const locKey = p => (p.pickup || p.pickupName || (p.fedex && p.fedex.where) || 'Unknown location').toLowerCase().replace(/[^a-z0-9]+/g, ' ').trim();
-  const partRow = p => {
+  // 3.99: every part is a full card — what it is, where it is, the countdown, the tracking (last 4 large),
+  // the pickup location with Navigate, and the options. Nothing to click through.
+  const pcard = p => {
     const f = p.fedex;
-    const name = p.line && p.line.replace(p.tracking, '').replace(/^[\s\-–:·]+/, '').trim();
-    // compact countdown for the narrow column: "1 day left / by Fri 11/20"
-    const d = f && f.daysLeft;
-    const chip = f && f.held && d != null && !f.returned
-      ? '<span class="chip ' + (d <= 1 ? 'red' : d <= 2 ? 'amber' : 'green') + '" style="white-space:normal;text-align:center;line-height:1.35">⏳ ' +
-          (d < 0 ? (-d) + ' day' + (d === -1 ? '' : 's') + ' overdue' : d === 0 ? 'Last day today' : d + ' day' + (d === 1 ? '' : 's') + ' left') +
-          '<br><span style="font-weight:500">by ' + esc(f.returnBy || '') + (f.extended ? ' · +' + f.extended : '') + '</span>' +
-          (f.fedexExtended ? '<br><span style="font-weight:500">FedEx extended ' + esc(f.fedexExtended) + '</span>' : '') + '</span>'
-      : f && (f.returned || f.delivered) ? partChip(f).replace('class="chip', 'style="white-space:normal;text-align:center" class="chip') : '';
-    // Left: number, status, ticket, part. Right: the countdown with the options button under it.
-    return '<div class="loc-part" style="--stripe:' + partStripe(p) + ';display:grid;grid-template-columns:1fr auto;gap:2px 10px;align-items:start">' +
-      '<div style="min-width:0"><span class="trk" style="font-family:IBM Plex Mono,ui-monospace,Menlo,Consolas,monospace;color:var(--sub)">' +
-        esc(p.tracking.slice(0, -4)) + '<span class="last4" style="font-size:17px">' + esc(p.tracking.slice(-4)) + '</span>' + egg(p.tracking) + '</span>' +
-        '<div class="small" style="margin-top:2px">' + partStatus(p) + '</div>' +
-        '<div class="small" style="margin-top:2px">CNI ' + esc(p.cni) + (p.company ? ' · ' + esc(p.company) : '') + (admin ? ' · <b>' + esc(p.tech) + '</b>' : '') + '</div>' +
-        (name ? '<div style="font-weight:600;font-size:14px;margin-top:2px">' + esc(name) + '</div>' : '') +
-        (p.ret ? '<div style="margin-top:4px">' + retChip(p.ret) + '</div>' : '') +
-        (done(p) ? '<div class="small" style="margin-top:4px;color:var(--green)">Picked up ✅</div>'
-          : f && f.returned ? '<div class="small" style="margin-top:4px;color:var(--red)">↩ Went back to the shipper — no pickup</div>' : '') +
-      '</div>' +
-      '<div style="display:flex;flex-direction:column;align-items:stretch;gap:6px;width:118px">' + chip +
-        (done(p) || (f && f.returned) ? '' : '<button class="act" style="padding:7px 8px;font-size:13px" onclick="partMenu(\'' + p.tracking + '\',\'' + p.cni + '\')">⋯ Options</button>') +
-      '</div>' +
+    const name = p.line && p.line.replace(p.tracking, '').replace(/^[\s\-–:·,]+/, '').trim();
+    const where = p.pickup || p.pickupName;
+    const tag = done(p) ? '<span class="chip green">Picked up</span>' : f && f.returned ? '<span class="chip red">Returned</span>'
+      : f && f.held ? (f.daysLeft != null ? returnChip(f) : '<span class="chip amber">Ready for pickup</span>')
+      : f && f.delivered ? '<span class="chip red">Picked up by ' + esc(f.receivedBy || 'unknown') + '</span>' : '';      // on the way: the status line says it
+    return '<div class="pc" style="box-shadow:inset 4px 0 0 ' + partStripe(p) + '">' +
+      '<div class="top"><div style="min-width:0"><div class="nm">' + esc(name || 'Part') + '</div>' +
+        '<div class="small" style="margin-top:2px">CNI ' + esc(p.cni) + (p.company ? ' · ' + esc(p.company) : '') + (admin ? ' · <b>' + esc(p.tech) + '</b>' : '') + '</div></div>' +
+        (p.ret ? '<div style="flex:none">' + retChip(p.ret) + '</div>' : '') + '</div>' +
+      '<div class="st">' + partStatus(p) + '</div>' +
+      (tag ? '<div style="margin-top:8px">' + tag + (f && f.held && f.daysLeft != null && !done(p) && !f.returned ? ' <a href="#" class="small" onclick="event.preventDefault();extendHold(\'' + p.tracking + '\',\'' + p.cni + '\')">Extended?</a>' : '') + '</div>' : '') +
+      (where ? '<div class="loc2"><b>' + esc(p.pickupName || 'Pickup') + '</b>' + (p.pickup ? '<div class="meta">' + esc(p.pickup) + '</div>' : '') + '</div>' : '') +
+      '<div class="trk"><div style="min-width:0"><div class="lb">' + esc(p.carrier || 'FedEx') + '</div>' + trackBig(p.tracking) + '</div>' +
+        '<a class="small" style="font-weight:600;color:var(--accent);text-decoration:none" target="_blank" rel="noopener" href="' + trackUrl(p.tracking, p.carrier) + '">Track</a></div>' +
+      (done(p) || (f && f.returned) ? '' : '<div class="btns">' +
+        (p.pickup ? '<a class="act" target="_blank" rel="noopener" href="https://www.google.com/maps/dir/?api=1&destination=' + encodeURIComponent(p.pickup) + '">Navigate</a>' : '<button class="act" onclick="openJob(\'' + p.cni + '\')">Open job</button>') +
+        '<button class="act" onclick="partMenu(\'' + p.tracking + '\',\'' + p.cni + '\')">Options</button></div>') +
     '</div>';
   };
-  const grouped = list => {
-    const g = new Map();
-    list.forEach(p => { const k = locKey(p); if (!g.has(k)) g.set(k, []); g.get(k).push(p); });
-    return [...g.values()].sort((a, b) => Math.min(...a.map(left)) - Math.min(...b.map(left))).map(ps => {
-      const p0 = ps.find(x => x.pickup) || ps[0];
-      return '<div class="loc"><div class="loc-head"><div class="row between"><span class="co">' + esc(p0.pickupName || (p0.fedex && p0.fedex.where) || 'Pickup') + '</span>' +
-          '<span class="chip">' + ps.length + ' part' + (ps.length === 1 ? '' : 's') + '</span></div>' +
-          (p0.pickup ? '<div class="meta">' + esc(p0.pickup) + '</div><a class="act" style="display:block;margin-top:8px" target="_blank" rel="noopener" href="https://www.google.com/maps/dir/?api=1&destination=' + encodeURIComponent(p0.pickup) + '">▶ Navigate</a>' : '') +
-        '</div>' + ps.map(partRow).join('') + '</div>';
-    }).join('');
-  };
-  const key = '<div class="pkey">' + [['var(--green)', 'Ready / picked up'], ['var(--blue)', 'On the way'], ['var(--amber)', 'Exception / 2 days left'], ['var(--red)', 'Last day / overdue / returned'], ['var(--dim)', 'No tracking']]
-    .map(([c, l]) => '<span><i style="background:' + c + '"></i>' + l + '</span>').join('') + '</div>';
-  el.innerHTML = key + (open.length ? '<div class="group">To pick up · ' + open.length + '</div>' + grouped(open) : '<div class="empty">Nothing waiting to be picked up</div>') +
+  el.innerHTML = (open.length ? '<div class="group" style="margin-top:8px">To pick up · ' + open.length + '</div>' + open.map(pcard).join('') : '<div class="empty">Nothing waiting to be picked up</div>') +
     (gone.length ? '<div class="group" style="cursor:pointer" onclick="partsShowDone=!partsShowDone;renderParts()">' + (partsShowDone ? '▾' : '▸') +
-      ' Picked up · ' + gone.length + '</div>' + (partsShowDone ? grouped(gone) : '') : '');
+      ' Picked up · ' + gone.length + '</div>' + (partsShowDone ? gone.map(pcard).join('') : '') : '');
 }
 let partsShowDone = false;
 // The colored edge on each part: where it stands at a glance
