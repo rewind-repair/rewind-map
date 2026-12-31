@@ -18,7 +18,7 @@ const TUTORIAL = {
                  <p>HP and Lenovo use a different number: the <b>CNE</b>, also called the <b>WO number</b>. Give them that one when you call HP or Lenovo support. Both are on the ticket.</p>` },
         { h: 'Use the app for everything',
           text: `<p>Some of your first jobs may be with a trainer. Either way, use the app the whole time: it's where your tickets, parts, scheduling, contact log and closures live.</p>
-                 <p>You can reopen this guide any time with the 📘 button at the top.</p>` },
+                 <p>You can reopen this guide any time from your account button at the top.</p>` },
       ],
       quiz: [
         { q: 'You\'re on the phone with Lenovo support about a ticket. Which number do you give them?',
@@ -39,13 +39,13 @@ const TUTORIAL = {
                  <li><b>Contacted</b>, with one contact attempt logged that day</li></ul>
                  <p>Tickets with no update show an amber <b>"no update today"</b> tag on Today.</p>` },
         { h: 'Logging a contact attempt',
-          text: `<p>Call from the app's <b>📞 Call</b> button. When you come back to the app, it asks how the call went: reached, voicemail, no answer, or text. One tap logs it.</p>
+          text: `<p>Call from the app's <b>Call</b> button. When you come back to the app, it asks how the call went: reached, voicemail, no answer, or text. One tap logs it.</p>
                  <p>No answer still counts. <i>"Called, no answer, left voicemail"</i> is a valid update for the day.</p>` },
         { h: 'Three strikes',
           text: `<p>After <b>3 days of failed contact attempts</b>, the app tells us automatically and we pass it on to Hemmersbach. You don't need to send it separately, but it only works if <b>every attempt is logged</b>.</p>
                  <p>Customer emails go to you as a notification. Answer from the ticket when a reply is needed.</p>` },
         { h: 'Putting a ticket on hold',
-          text: `<p>If the customer can't be seen for a while (out of town, on leave, site closed), open the ticket's <b>⋯</b> menu and choose <b>⏸ Put on hold</b>. Pick the end date and give the reason.</p>
+          text: `<p>If the customer can't be seen for a while (out of town, on leave, site closed), open the ticket's <b>⋯</b> menu and choose <b>Put on hold</b>. Pick the end date and give the reason.</p>
                  <p>A hold counts as the ticket's update every day until the end date. When it ends, the ticket needs a daily contact again.</p>` },
       ],
       quiz: [
@@ -61,10 +61,10 @@ const TUTORIAL = {
       id: 'schedule', icon: '🗓', title: 'Scheduling',
       cards: [
         { h: 'Confirm first, then book it in the app',
-          text: `<p>Agree the date and time with the customer, then book it with <b>📅 Schedule</b> on the ticket. Booking in the app tells Hemmersbach automatically, and updates your Today list and the map.</p>
+          text: `<p>Agree the date and time with the customer, then book it with <b>Schedule</b> on the ticket. Booking in the app tells Hemmersbach automatically, and updates your Today list and the map.</p>
                  <p>Reschedules go through the app too. A new date agreed only over the phone doesn't reach anyone else.</p>` },
         { h: 'Keep Rewind updated',
-          text: `<p>Anything that changes the plan (customer moved the date, wrong address, part missing, device not there) goes in the app the same day: as a contact note, a hold, or a <b>💬 Update</b> on the ticket.</p>
+          text: `<p>Anything that changes the plan (customer moved the date, wrong address, part missing, device not there) goes in the app the same day: as a contact note, a hold, or a <b>Update</b> on the ticket.</p>
                  <p>If you can't keep an appointment, reschedule with the customer and in the app <b>before</b> the visit time.</p>` },
       ],
       quiz: [
@@ -153,7 +153,7 @@ const TUTORIAL = {
       id: 'onsite', icon: '🧰', title: 'On site',
       cards: [
         { h: 'Check in, check out',
-          text: `<p>On the day, tap <b>🚗 On my way</b>, then <b>📍 Arrived</b> when you get there, and <b>✅ Done</b> when you leave. It records your time on site and moves the ticket along.</p>` },
+          text: `<p>On the day, tap <b>On my way</b>, then <b>Arrived</b> when you get there, and <b>Done</b> when you leave. It records your time on site and moves the ticket along.</p>` },
         { h: 'When the repair doesn\'t go to plan',
           text: `<p>Wrong part, the part doesn't fix it, or the machine needs something else? Call support from the ticket's red <b>!</b> button <b>before you leave the site</b>, so the next part can be ordered while you're there.</p>` },
         { h: 'Photos',
@@ -181,7 +181,7 @@ const TUTORIAL = {
       id: 'close', icon: '📝', title: 'Closing the ticket',
       cards: [
         { h: 'Same day, from the app',
-          text: `<p>Submit the closure the <b>same day</b> as the visit, with <b>📝 Close ticket</b>. Photos upload in the background, so you can keep working. Keep the app open until it shows <b>sent</b>.</p>` },
+          text: `<p>Submit the closure the <b>same day</b> as the visit, with <b>Close ticket</b>. Photos upload in the background, so you can keep working. Keep the app open until it shows <b>sent</b>.</p>` },
         { h: 'Which result to pick',
           text: `<ul><li><b>Successful</b>: fixed and tested.</li>
                  <li><b>Not fixed, repair attempted</b>: you did the work (part installed, diagnosed, called in) but it needs another part. <b>This still pays in full.</b></li>
@@ -214,9 +214,13 @@ const TUTORIAL = {
 // One-time update cards: shown once to everyone (also techs who skipped the guide). Add new ones at the top;
 // the id must be new each time. They show at the next app start.
 const TUTORIAL_UPDATES = [
+  { id: 'u-2027-01-new-look', date: '2026-12-31', title: 'A new look',
+    text: `<p>Everything is where it was: Today, Jobs, Map, Parts and Pay.</p>
+           <p>The <b>training guide</b>, <b>refresh</b> and <b>sign out</b> are now under your account button, at the top right. The button next to it changes the colors. They follow the time of day unless you pick one.</p>
+           <p><b>New login:</b> the office will send you a private link to choose a password. Your 6-digit code keeps working until the codes are turned off.</p>` },
   { id: 'u-2026-12-hold-rpos', date: '2026-12-08', title: 'New: hold, RPOS confirm and daily updates',
-    text: `<p><b>⏸ Put on hold</b> (in a ticket's ⋯ menu): pick an end date and a reason. It counts as the ticket's update every day until then.</p>
-           <p><b>🚨 RPOS tickets</b> now show a pop-up to confirm or reject. SBD pays +$20, NBD +$10.</p>
+    text: `<p><b>Put on hold</b> (in a ticket's ⋯ menu): pick an end date and a reason. It counts as the ticket's update every day until then.</p>
+           <p><b>RPOS tickets</b> now show a pop-up to confirm or reject. SBD pays +$20, NBD +$10.</p>
            <p>Every open ticket needs an update every day: scheduled, on hold, or a contact attempt logged.</p>` },
 ];
 
@@ -245,7 +249,7 @@ const TUTORIAL_UPDATES = [
   .tut-photo img { width: 100%; border-radius: 12px; display: block; }
   .tut-photo figcaption { font-size: 13px; color: var(--sub); margin-top: 6px; }
   .tut-photo.missing img { display: none; }
-  .tut-photo.missing::before { content: '📷 Example photo coming'; display: flex; align-items: center; justify-content: center; height: 160px; border-radius: 12px; border: 1px dashed var(--sub); color: var(--sub); font-size: 14px; }
+  .tut-photo.missing::before { content: 'Example photo coming'; display: flex; align-items: center; justify-content: center; height: 160px; border-radius: 12px; border: 1px dashed var(--sub); color: var(--sub); font-size: 14px; }
   #tutbar { display: none; margin: 8px 16px 0; padding: 10px 12px; border-radius: 12px; background: var(--panel); border-left: 4px solid var(--accent); font-size: 14px; cursor: pointer; }
   #tutbar.on { display: flex; align-items: center; gap: 8px; }
   #tutbar span { flex: 1; }`;
@@ -291,7 +295,7 @@ function renderTutBar() {
   if (!on) return;
   const steps = tutSteps(), p = tutProgress();
   const mods = TUTORIAL.modules.length, doneMods = Math.min(mods, steps[Math.min(p.step, steps.length - 1)].mi ?? mods);
-  bar.innerHTML = '<span>📘 <b>Finish your training guide</b> · ' + doneMods + ' of ' + mods + ' sections done</span><span class="chev">›</span>';
+  bar.innerHTML = '<span><b>Finish your training guide</b> · ' + doneMods + ' of ' + mods + ' sections done</span><span class="chev">›</span>';
 }
 
 function openTutorial(at) {
@@ -311,16 +315,16 @@ function openTutorial(at) {
     body = '<div class="tut-kicker">' + s.m.icon + ' Quick check</div><h2>' + esc(s.q.q) + '</h2>' +
       s.q.options.map((o, i) => '<button class="tut-opt' + (a === undefined ? '' : i === s.q.answer ? ' right' : i === a ? ' wrong' : '') + '"' +
         (a === undefined ? ' onclick="tutAnswer(\'' + s.id + '\',' + i + ')"' : ' disabled') + '>' + esc(o) + '</button>').join('') +
-      (a === undefined ? '' : '<div class="tut-why"><b>' + (a === s.q.answer ? '✅ Right.' : 'Not quite.') + '</b> ' + esc(s.q.why) + '</div>');
+      (a === undefined ? '' : '<div class="tut-why"><b>' + (a === s.q.answer ? 'Right.' : 'Not quite.') + '</b> ' + esc(s.q.why) + '</div>');
     nextOk = a !== undefined;
   } else {
-    body = '<div class="tut-kicker">✅ Last step</div><h2>Check off each one</h2>' +
+    body = '<div class="tut-kicker">Last step</div><h2>Check off each one</h2>' +
       '<p style="color:var(--sub);margin-top:-4px">Tick each line to confirm you understand it.</p>' +
       TUTORIAL.checklist.map((c, i) => '<label class="tut-check"><input type="checkbox"' + (p.checks.includes(i) ? ' checked' : '') + ' onchange="tutCheck(' + i + ',this.checked)"><span>' + esc(c) + '</span></label>').join('');
     nextOk = p.checks.length === TUTORIAL.checklist.length;
-    nextLabel = '🎓 Finish';
+    nextLabel = 'Finish';
   }
-  el.innerHTML = '<div class="tut-head"><div class="t">📘 Training guide</div><button class="icon-btn" title="Close (you can come back)" onclick="closeTutorial()">✕</button></div>' +
+  el.innerHTML = '<div class="tut-head"><div class="t">Training guide</div><button class="icon-btn" title="Close (you can come back)" onclick="closeTutorial()">✕</button></div>' +
     '<div class="tut-prog"><i style="width:' + pct + '%"></i></div>' +
     '<div class="tut-body">' + body + '</div>' +
     '<div class="tut-foot"><button class="act" ' + (p.step ? 'onclick="tutGo(-1)"' : 'disabled') + '>← Back</button>' +
@@ -349,10 +353,10 @@ async function tutFinish() {
     tutState = Object.assign({}, tutState, { done: new Date().toISOString() });
     store.set(tutKey() + '_settled', { done: tutState.done, grandfathered: !!tutState.grandfathered, seen: TUTORIAL_UPDATES.map(u => u.id) });
     closeTutorial();
-    toast('🎓 Training guide done — thanks! (' + right + '/' + qs.length + ' quick checks right)', 5000);
-  } catch (e) { toast(e.message, 5000); b.disabled = false; b.textContent = '🎓 Finish'; }
+    toast('Training guide done — thanks! (' + right + '/' + qs.length + ' quick checks right)', 5000);
+  } catch (e) { toast(e.message, 5000); b.disabled = false; b.textContent = 'Finish'; }
 }
-// Anyone, any time: the 📘 button. Techs who already finished or are grandfathered get the full guide to browse.
+// Anyone, any time: the button. Techs who already finished or are grandfathered get the full guide to browse.
 function openGuide() { openTutorial(tutNeeded() ? undefined : 0); }
 
 // Update cards: one screen per update, "Got it" marks them seen (for this person, on every device)
@@ -361,7 +365,7 @@ function openUpdates(list) {
   const el = document.createElement('div'); el.id = 'tut'; document.body.appendChild(el);
   const show = () => {
     const u = list[i];
-    el.innerHTML = '<div class="tut-head"><div class="t">📣 What\'s new' + (list.length > 1 ? ' · ' + (i + 1) + ' of ' + list.length : '') + '</div></div>' +
+    el.innerHTML = '<div class="tut-head"><div class="t">What\'s new' + (list.length > 1 ? ' · ' + (i + 1) + ' of ' + list.length : '') + '</div></div>' +
       '<div class="tut-body"><div class="tut-kicker">' + esc(nice ? nice(u.date) : u.date) + '</div><h2>' + esc(u.title) + '</h2>' + u.text +
       (u.photo ? '<figure class="tut-photo"><img src="' + esc(u.photo.src) + '" onerror="this.parentNode.classList.add(\'missing\')"><figcaption>' + esc(u.photo.caption) + '</figcaption></figure>' : '') + '</div>' +
       '<div class="tut-foot" style="grid-template-columns:1fr"><button class="act primary" id="tut-got">' + (i < list.length - 1 ? 'Next' : 'Got it') + '</button></div>';
@@ -395,7 +399,7 @@ async function renderTraining() {
           '<br><span style="color:var(--green)">Right: ' + esc(Q[m.id].options[Q[m.id].answer]) + '</span></div>').join('');
     };
     const row = x => '<div class="card"><div class="row between"><span class="co">' + esc(x.name) + ' <span class="chip">' + esc(x.tech || '') + '</span></span>' +
-      (x.done ? '<span class="chip green">🎓 ' + esc(nice(String(x.done).slice(0, 10))) + '</span>' : x.grandfathered ? '<span class="chip">Grandfathered</span>' : x.active ? '<span class="chip amber">Not finished</span>' : '<span class="chip">Never logged in</span>') + '</div>' +
+      (x.done ? '<span class="chip green">' + esc(nice(String(x.done).slice(0, 10))) + '</span>' : x.grandfathered ? '<span class="chip">Grandfathered</span>' : x.active ? '<span class="chip amber">Not finished</span>' : '<span class="chip">Never logged in</span>') + '</div>' +
       missedHtml(x) +
       (x.app ? '<div class="small" style="margin-top:4px">App v' + esc(x.app.split('|')[0]) + ' · last used ' + esc(nice(x.app.split('|')[1].slice(0, 10))) + ' ' + esc(new Date(x.app.split('|')[1]).toLocaleTimeString([], { hour: 'numeric', minute: '2-digit' })) +
         (x.app.split('|')[0] !== APP_VERSION ? ' <span class="chip amber">old version</span>' : '') + '</div>' : '') +
