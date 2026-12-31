@@ -433,6 +433,8 @@
   .card[style*="--edge"]{box-shadow:var(--shadow),inset 0 0 0 1.6px color-mix(in srgb,var(--edge) 50%,transparent)}#pay-all{max-width:860px;margin:0 auto}
   .jaddr{font-size:15px;color:var(--muted)}
   .pc{padding:20px;margin-bottom:12px}.pc .nm{font-size:17px;letter-spacing:-.015em}.pc .trk .lb{text-transform:none;letter-spacing:0;font-size:13px;font-weight:500}.pc .num{font-size:16px}.pc .num b{font-size:27px;letter-spacing:.01em;background:var(--mark);border-radius:8px;font-weight:600}.pc .loc2{background:var(--fill2);border-radius:18px;padding:13px 16px;font-size:14px}
+  .sitehead{display:flex;justify-content:space-between;align-items:flex-start;gap:12px;width:100%;padding:0;border:0;background:none;color:inherit;font:inherit;text-align:left;cursor:pointer}.sitehead>span:first-child{min-width:0}.sitehead .nm,.sitehead .meta{display:block}.sitehead .meta{margin-top:3px}.sitehead .cnt{flex:none;white-space:nowrap;border-radius:999px;background:var(--fill);padding:4px 12px;font-size:13.5px;font-weight:500}.pc.site>.st::before{display:none}
+  .pc.site .inlist{margin-top:16px}.pc.in{padding:18px 0;margin:0;background:none;border:0;border-top:1px solid var(--line);border-radius:0;box-shadow:none}.pc.in:last-child{padding-bottom:0}
   .grp>.li{padding:14px 18px}.rv{padding:11px 0;font-size:15px}.kv{font-size:14.5px;gap:8px 18px}.kv dt{color:var(--muted)}
   #det .sec>h3{font-size:16.5px;padding:15px 4px}.feed .item{border-left-width:2px;padding-bottom:12px}
   .tstat div,.tstats2>div{background:var(--tile);border:0;border-radius:22px;box-shadow:var(--shadow);padding:15px 18px}.tstat b{font-size:30px;letter-spacing:-.04em}.tstat span{font-size:13.5px}
@@ -774,7 +776,7 @@
 const API = 'https://script.google.com/macros/s/AKfycbwBvMfaJCj-UDoE-Oa9jEcIYxy4XIT2v9hFHJ-kqkEHOs8afDBxL9KZiufacb1gVsATlQ/exec';
 const MAPS_KEY = 'AIzaSyBvtDmQkxaYjYffIyJYYH7I0waSvuKF3Eg';
 const AUTO_REFRESH_MIN = 5;
-const APP_VERSION = '5.04';
+const APP_VERSION = '5.05';
 const VAPID_PUBLIC = 'BP2C2HFEMyUFpKCzr7F5zXXF8RI12OnaS-eZohOoQmsoIXI3K9mclMpeti1Ey6-SpcI04Lp-SSR6rOHt0be9Q3E';   // phone notifications (the private half lives in the rewind-push worker)
 
 // ── Small helpers ─────────────────────────────────────────────────────────
@@ -2734,32 +2736,56 @@ function renderParts() {
   };
   // 3.99: every part is a full card — what it is, where it is, the countdown, the tracking (last 4 large),
   // the pickup location with Navigate, and the options. Nothing to click through.
-  const pcard = p => {
+  const pcard = (p, inside) => {
     const f = p.fedex;
     const name = p.line && p.line.replace(p.tracking, '').replace(/^[\s\-–:·,]+/, '').trim();
     const where = p.pickup || p.pickupName;
     const tag = done(p) ? '<span class="chip green">Picked up</span>' : f && f.returned ? '<span class="chip red">Returned</span>'
       : f && f.held ? (f.daysLeft != null ? returnChip(f) : '<span class="chip amber">Ready for pickup</span>')
       : f && f.delivered ? '<span class="chip red">Picked up by ' + esc(f.receivedBy || 'unknown') + '</span>' : '';      // on the way: the status line says it
-    return '<div class="pc" style="--dot:' + partStripe(p) + '">' +
+    return '<div class="pc' + (inside ? ' in' : '') + '" style="--dot:' + partStripe(p) + '">' +
       '<div class="top"><div style="min-width:0"><div class="nm">' + esc(name || 'Part') + '</div>' +
         '<div class="small" style="margin-top:2px">CNI ' + esc(p.cni) + (p.company ? ' · ' + esc(p.company) : '') + (admin ? ' · <b>' + esc(p.tech) + '</b>' : '') + '</div></div>' +
         (p.ret ? '<div style="flex:none">' + retChip(p.ret) + '</div>' : '') + '</div>' +
       '<div class="st">' + partStatus(p) + '</div>' +
       (tag ? '<div style="margin-top:8px">' + tag + (f && f.held && f.daysLeft != null && !done(p) && !f.returned ? ' <a href="#" class="small" onclick="event.preventDefault();extendHold(\'' + p.tracking + '\',\'' + p.cni + '\')">Extended?</a>' : '') + '</div>' : '') +
-      (where ? '<div class="loc2"><b>' + esc(p.pickupName || 'Pickup') + '</b>' + (p.pickup ? '<div class="meta">' + esc(p.pickup) + '</div>' : '') + '</div>' : '') +
+      (where && !inside ? '<div class="loc2"><b>' + esc(p.pickupName || 'Pickup') + '</b>' + (p.pickup ? '<div class="meta">' + esc(p.pickup) + '</div>' : '') + '</div>' : '') +
       '<div class="trk"><div style="min-width:0"><div class="lb">' + esc(p.carrier || 'FedEx') + '</div>' + trackBig(p.tracking) + '</div>' +
         '<a class="small" style="font-weight:600;color:var(--accent);text-decoration:none" target="_blank" rel="noopener" href="' + trackUrl(p.tracking, p.carrier) + '">Track</a></div>' +
       (done(p) || (f && f.returned) ? '' : '<div class="btns">' +
-        (p.pickup ? '<a class="act" target="_blank" rel="noopener" href="https://www.google.com/maps/dir/?api=1&destination=' + encodeURIComponent(p.pickup) + '">Navigate</a>' : '<button class="act" onclick="openJob(\'' + p.cni + '\')">Open job</button>') +
+        (p.pickup && !inside ? '<a class="act" target="_blank" rel="noopener" href="https://www.google.com/maps/dir/?api=1&destination=' + encodeURIComponent(p.pickup) + '">Navigate</a>' : '<button class="act" onclick="openJob(\'' + p.cni + '\')">Open job</button>') +
         '<button class="act" onclick="partMenu(\'' + p.tracking + '\',\'' + p.cni + '\')">Options</button></div>') +
     '</div>';
   };
-  el.innerHTML = (open.length ? '<div class="group" style="margin-top:8px">To pick up · ' + open.length + '</div>' + open.map(pcard).join('') : '<div class="empty">Nothing waiting to be picked up</div>') +
+  const site = g => {
+    const p0 = g.list[0], n = g.list.length, on = partsSites.has(g.key), held = g.list.filter(p => p.fedex && p.fedex.held);
+    const soon = held.filter(p => p.fedex.daysLeft != null).sort((a, b) => left(a) - left(b))[0], way = n - held.length;
+    return '<div class="pc site">' +
+      '<button class="sitehead" aria-expanded="' + on + '" onclick="partsSite(\'' + esc(g.key) + '\')"><span><span class="nm">' + esc(p0.pickupName || 'FedEx pickup') + '</span>' +
+        '<span class="meta">' + esc(p0.pickup) + '</span></span><span class="cnt">' + n + ' parts</span></button>' +
+      '<div class="st">' + [held.length ? '<b>' + held.length + ' ready for pickup</b>' : '', way ? way + ' on the way' : ''].filter(Boolean).join(' · ') + (admin ? ' · ' + esc([...new Set(g.list.map(p => p.tech))].join(', ')) : '') + '</div>' +
+      (soon ? '<div style="margin-top:8px">' + returnChip(soon.fedex) + '</div>' : '') +
+      '<div class="btns"><a class="act" target="_blank" rel="noopener" href="https://www.google.com/maps/dir/?api=1&destination=' + encodeURIComponent(p0.pickup) + '">Navigate</a>' +
+        '<button class="act" onclick="partsSite(\'' + esc(g.key) + '\')">' + (on ? 'Hide parts' : 'Show ' + n + ' parts') + '</button></div>' +
+      (on ? '<div class="inlist">' + g.list.map(p => pcard(p, true)).join('') + '</div>' : '') + '</div>';
+  };
+  // open is sorted by days left, so each location sits where its most urgent part would
+  const sites = {}, rows = [];
+  open.forEach(p => { const k = siteKey(p); if (!k) return rows.push({ list: [p] }); if (!sites[k]) rows.push(sites[k] = { key: k, list: [] }); sites[k].list.push(p); });
+  el.innerHTML = (open.length ? '<div class="group" style="margin-top:8px">To pick up · ' + open.length + '</div>' + rows.map(g => g.list.length > 1 ? site(g) : pcard(g.list[0])).join('') : '<div class="empty">Nothing waiting to be picked up</div>') +
     (gone.length ? '<div class="group" style="cursor:pointer" onclick="partsShowDone=!partsShowDone;renderParts()">' + (partsShowDone ? '▾' : '▸') +
-      ' Picked up · ' + gone.length + '</div>' + (partsShowDone ? gone.map(pcard).join('') : '') : '');
+      ' Picked up · ' + gone.length + '</div>' + (partsShowDone ? gone.map(p => pcard(p)).join('') : '') : '');
 }
 let partsShowDone = false;
+// Same FedEx location = same street number at the same spot on the map (or, with no map spot, the same address).
+// Parts that were picked up, went back or have no address are never put together.
+const partsSites = new Set();
+function partsSite(k) { partsSites.has(k) ? partsSites.delete(k) : partsSites.add(k); renderParts(); }
+function siteKey(p) {
+  const f = p.fedex || {}, a = String(p.pickup || '').toLowerCase().replace(/[^a-z0-9]+/g, ' ').trim(), num = (a.match(/(?:^| )(\d+) (?=[a-z0-9])/) || [])[1];
+  if (!num || f.returned || f.delivered) return '';
+  return num + '|' + (p.plat ? (+p.plat).toFixed(4) + ',' + (+p.plng).toFixed(4) : a);
+}
 // The colored edge on each part: where it stands at a glance
 function partStripe(p) {
   const f = p.fedex;
