@@ -1,1 +1,26 @@
-Get-Content -Raw -Encoding UTF8 "D:\OneDrive - Delta Air Lines\NDUS - OneDrive\NØRDKÅPP\Claude Code\hemmersbach-invoices\website\invoicing\index.html" | Set-Clipboard
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="robots" content="noindex, nofollow">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Rewind | Invoicing</title>
+<script>
+/* Opens the Invoicing app. If a device picks the wrong Google account, open nordkp.com/invoicing#you@nordkp.com on it once.
+   The address after # stays on that device and is never sent to this website. */
+(function () {
+  var app = "https://script.google.com/a/macros/nordkp.com/s/AKfycbzUw79WtPetMkt8lTTJgp_Xn60nYtaYLeKBgnYRbS62aCWzeCCayH17ff31LyWleqLXUA/exec", ok = /^[\w.+-]+@nordkp\.com$/i, who = "";
+  try {
+    var h = decodeURIComponent(location.hash.slice(1)).trim();
+    if (ok.test(h)) localStorage.setItem("invoicing-account", h);
+    who = localStorage.getItem("invoicing-account") || (ok.test(h) ? h : "");
+  } catch (e) {}
+  location.replace(app + (ok.test(who) ? "?authuser=" + encodeURIComponent(who) : ""));
+})();
+</script>
+<noscript><meta http-equiv="refresh" content="0; url=https://script.google.com/a/macros/nordkp.com/s/AKfycbzUw79WtPetMkt8lTTJgp_Xn60nYtaYLeKBgnYRbS62aCWzeCCayH17ff31LyWleqLXUA/exec"></noscript>
+</head>
+<body style="font-family:system-ui,sans-serif;padding:40px">
+<p>Opening Invoicing… <a href="https://script.google.com/a/macros/nordkp.com/s/AKfycbzUw79WtPetMkt8lTTJgp_Xn60nYtaYLeKBgnYRbS62aCWzeCCayH17ff31LyWleqLXUA/exec">Continue</a></p>
+</body>
+</html>
